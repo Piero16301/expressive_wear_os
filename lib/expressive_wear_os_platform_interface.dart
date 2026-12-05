@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os_pigeon.dart';
+import 'package:expressive_wear_os/src/messages.g.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 abstract class ExpressiveWearOsPlatform extends PlatformInterface {
@@ -24,5 +25,17 @@ abstract class ExpressiveWearOsPlatform extends PlatformInterface {
 
   Future<String?> getPlatformVersion() {
     throw UnimplementedError('platformVersion() has not been implemented.');
+  }
+
+  /// Stream of Wear OS rotary encoder scroll deltas in logical pixels.
+  Stream<double> get rotaryScrollEvents {
+    throw UnimplementedError('rotaryScrollEvents has not been implemented.');
+  }
+
+  /// Triggers a native Wear OS rotary haptic feedback effect.
+  Future<void> performRotaryHaptic({
+    ExpressiveRotaryHapticType type = ExpressiveRotaryHapticType.tick,
+  }) {
+    throw UnimplementedError('performRotaryHaptic() has not been implemented.');
   }
 }

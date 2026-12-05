@@ -12,6 +12,14 @@ void main() {
 
     expect(await plugin.getPlatformVersion(), '42');
   });
+
+  test('performRotaryHaptic forwards haptic type', () async {
+    final api = FakeExpressiveWearOsPluginApi(platformVersion: '42');
+    final plugin = PigeonExpressiveWearOs(api: api);
+
+    await plugin.performRotaryHaptic(type: ExpressiveRotaryHapticType.limit);
+    expect(api.lastHapticType, ExpressiveRotaryHapticType.limit);
+  });
 }
 
 /// Fake implementation of the Pigeon API that provides a pre-set response.
@@ -19,10 +27,16 @@ class FakeExpressiveWearOsPluginApi implements ExpressiveWearOsPluginApi {
   new({required this.platformVersion});
 
   final String platformVersion;
+  ExpressiveRotaryHapticType? lastHapticType;
 
   @override
   Future<String> getPlatformVersion() async {
     return platformVersion;
+  }
+
+  @override
+  Future<void> performRotaryHaptic(ExpressiveRotaryHapticType type) async {
+    lastHapticType = type;
   }
 
   @override

@@ -9,6 +9,14 @@ class MockExpressiveWearOsPlatform
     implements ExpressiveWearOsPlatform {
   @override
   Future<String?> getPlatformVersion() => Future.syncValue('42');
+
+  @override
+  Stream<double> get rotaryScrollEvents => const Stream.empty();
+
+  @override
+  Future<void> performRotaryHaptic({
+    ExpressiveRotaryHapticType type = ExpressiveRotaryHapticType.tick,
+  }) async {}
 }
 
 void main() {

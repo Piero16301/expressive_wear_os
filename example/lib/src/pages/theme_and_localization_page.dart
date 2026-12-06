@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Interactive showcase of [ExpressiveTheme] (`light`, `dark`, `system`),
@@ -60,7 +61,7 @@ class _ThemeAndLocalizationPageState extends State<ThemeAndLocalizationPage> {
           // 1. ThemeMode (Light / Dark / System)
           ExpressiveListSubHeader(
             text: 'Theme (${widget.themeMode.key})',
-            iconData: Icons.brightness_6_outlined,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedSun03),
           ),
           for (final mode in ThemeMode.values) ...[
             ExpressiveRadioButton(
@@ -75,7 +76,7 @@ class _ThemeAndLocalizationPageState extends State<ThemeAndLocalizationPage> {
           // 2. Colors (19 palette colors)
           ExpressiveListSubHeader(
             text: 'Colors (${widget.seedColor.localizedName(context)})',
-            iconData: Icons.palette_outlined,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedPaintBoard),
           ),
           Wrap(
             spacing: 6,
@@ -99,7 +100,11 @@ class _ThemeAndLocalizationPageState extends State<ThemeAndLocalizationPage> {
                       ),
                     ),
                     child: widget.seedColor.key == entry.key
-                        ? const Icon(Icons.check, size: 16, color: Colors.white)
+                        ? const HugeIcon(
+                            icon: HugeIcons.strokeRoundedTick01,
+                            size: 16,
+                            color: Colors.white,
+                          )
                         : null,
                   ),
                 ),
@@ -110,7 +115,7 @@ class _ThemeAndLocalizationPageState extends State<ThemeAndLocalizationPage> {
           // 3. Fonts (9 bundled families)
           ExpressiveListSubHeader(
             text: 'Fonts (${_fontDisplayName(widget.fontFamily)})',
-            iconData: Icons.font_download_outlined,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedTextFont),
           ),
           for (final entry in ExpressiveFonts.availableFonts.entries) ...[
             ExpressiveRadioButton(
@@ -124,7 +129,7 @@ class _ThemeAndLocalizationPageState extends State<ThemeAndLocalizationPage> {
           // 4. Languages (6 supported locales)
           ExpressiveListSubHeader(
             text: 'Languages (${widget.locale.localizedName(context)})',
-            iconData: Icons.translate,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedTranslate),
           ),
           for (final loc in ExpressiveLanguages.supportedLocales) ...[
             ExpressiveRadioButton(

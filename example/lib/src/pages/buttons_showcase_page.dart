@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of buttons, compact buttons, loading buttons, image buttons,
@@ -44,7 +45,7 @@ class _ButtonsShowcasePageState extends State<ButtonsShowcasePage> {
                 child: ExpressiveButton(
                   label: 'Color: ${widget.seedColor.localizedName(context)}',
                   secondaryLabel: 'Filled · Tap to cycle',
-                  iconData: Icons.palette_outlined,
+                  icon: const HugeIcon(icon: HugeIcons.strokeRoundedPaintBoard),
                   variant: ExpressiveVariant.filled,
                   onPressed: widget.onCycleTheme,
                 ),
@@ -55,7 +56,7 @@ class _ButtonsShowcasePageState extends State<ButtonsShowcasePage> {
                 child: ExpressiveButton(
                   label: 'Filled Variant',
                   secondaryLabel: 'Icon size 32 dp',
-                  iconData: Icons.directions_run,
+                  icon: const HugeIcon(icon: HugeIcons.strokeRoundedWorkoutRun),
                   iconSizePreset: ExpressiveButtonIconSize.large,
                   variant: ExpressiveVariant.filledVariant,
                   onPressed: () {},
@@ -66,7 +67,9 @@ class _ButtonsShowcasePageState extends State<ButtonsShowcasePage> {
                 scrollController: _controller,
                 child: ExpressiveButton(
                   label: 'Tonal Button',
-                  iconData: Icons.watch,
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedSmartWatch01,
+                  ),
                   onPressed: () {},
                 ),
               ),
@@ -89,12 +92,14 @@ class _ButtonsShowcasePageState extends State<ButtonsShowcasePage> {
               const SizedBox(height: 8),
               const ExpressiveListSubHeader(
                 text: 'Compact, Loading & Image',
-                iconData: Icons.bolt,
+                icon: HugeIcon(icon: HugeIcons.strokeRoundedFlash),
               ),
               Center(
                 child: ExpressiveCompactButton(
                   label: 'Show more',
-                  iconData: Icons.expand_more,
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedArrowDown01,
+                  ),
                   iconPosition: ExpressiveCompactIconPosition.trailing,
                   variant: ExpressiveVariant.filledVariant,
                   onPressed: () {},
@@ -104,7 +109,6 @@ class _ButtonsShowcasePageState extends State<ButtonsShowcasePage> {
               ExpressiveLoadingButton(
                 label: 'Syncing watch...',
                 secondaryLabel: 'Button-Loading',
-                iconData: Icons.sync,
                 onPressed: () {},
               ),
               const SizedBox(height: 8),
@@ -121,7 +125,7 @@ class _ButtonsShowcasePageState extends State<ButtonsShowcasePage> {
                 children: [
                   ExpressiveImageButton.round(
                     image: widget.img,
-                    iconData: Icons.play_arrow,
+                    icon: const HugeIcon(icon: HugeIcons.strokeRoundedPlay),
                     sizePreset: ExpressiveIconButtonSize.small,
                     onPressed: () {},
                   ),

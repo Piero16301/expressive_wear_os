@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:expressive_wear_os/src/foundation/expressive_colors.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_motion.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Action descriptor for [ExpressiveSwipeToReveal].
@@ -15,7 +16,7 @@ class ExpressiveSwipeToRevealAction {
     this.variant = ExpressiveVariant.filled,
   });
 
-  final IconData icon;
+  final List<List<dynamic>> icon;
   final VoidCallback onPressed;
 
   /// Optional label shown during full-swipe (`Full swipe (icon + text)`).
@@ -203,7 +204,7 @@ class _ExpressiveSwipeToRevealState extends State<ExpressiveSwipeToReveal>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(action.icon, color: colors.content, size: 22),
+                  HugeIcon(icon: action.icon, color: colors.content, size: 22),
                   if (showLabel && action.label != null) ...[
                     const SizedBox(width: 6),
                     Text(

@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of toggle buttons and selection controls (Switch, Checkbox, Radio).
@@ -38,8 +39,8 @@ class _SelectionAndTogglesPageState extends State<SelectionAndTogglesPage> {
             children: [
               ExpressiveIconToggleButton(
                 checked: _micOn,
-                iconData: Icons.mic_off,
-                checkedIconData: Icons.mic,
+                icon: const HugeIcon(icon: HugeIcons.strokeRoundedMicOff01),
+                checkedIcon: const HugeIcon(icon: HugeIcons.strokeRoundedMic01),
                 onCheckedChange: (v) => setState(() => _micOn = v),
               ),
               ExpressiveTextToggleButton(
@@ -49,7 +50,7 @@ class _SelectionAndTogglesPageState extends State<SelectionAndTogglesPage> {
                 onCheckedChange: (v) => setState(() => _dnd = v),
               ),
               ExpressiveIconButton(
-                iconData: Icons.settings,
+                icon: const HugeIcon(icon: HugeIcons.strokeRoundedSettings01),
                 sizePreset: ExpressiveIconButtonSize.small,
                 variant: ExpressiveVariant.outlined,
                 onPressed: () {},
@@ -60,7 +61,7 @@ class _SelectionAndTogglesPageState extends State<SelectionAndTogglesPage> {
           ExpressiveSwitchButton(
             label: 'Wi-Fi',
             secondaryLabel: _wifi ? 'Connected (Split)' : 'Off',
-            iconData: Icons.wifi,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedWifi01),
             checked: _wifi,
             onCheckedChange: (v) => setState(() => _wifi = v),
             onSplitTap: () => setState(() => _wifi = !_wifi),

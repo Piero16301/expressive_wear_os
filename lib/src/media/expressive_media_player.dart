@@ -10,6 +10,7 @@ import 'package:expressive_wear_os/src/foundation/expressive_rotary_input.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:expressive_wear_os/src/indicators/expressive_level_indicator.dart';
 import 'package:expressive_wear_os/src/messages.g.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Header section of [ExpressiveMediaPlayer] (`.Base / Media / Header` in
@@ -194,10 +195,10 @@ class ExpressiveMediaPlayButton extends StatelessWidget {
                     child: Center(
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
-                        child: Icon(
-                          isPlaying
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
+                        child: HugeIcon(
+                          icon: isPlaying
+                              ? HugeIcons.strokeRoundedPause
+                              : HugeIcons.strokeRoundedPlay,
                           key: ValueKey(isPlaying),
                           size: isLarge ? 32 : 26,
                           color: ambientMode ? scheme.primary : colors.content,
@@ -522,7 +523,9 @@ class ExpressiveMediaPlayer extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       ExpressiveIconButton(
-                        iconData: Icons.skip_previous_rounded,
+                        icon: const HugeIcon(
+                          icon: HugeIcons.strokeRoundedPrevious,
+                        ),
                         size: sideBtnSize,
                         iconSize: 22,
                         variant: ambientMode
@@ -551,7 +554,7 @@ class ExpressiveMediaPlayer extends StatelessWidget {
                         onPressed: onPlayPause,
                       ),
                       ExpressiveIconButton(
-                        iconData: Icons.skip_next_rounded,
+                        icon: const HugeIcon(icon: HugeIcons.strokeRoundedNext),
                         size: sideBtnSize,
                         iconSize: 22,
                         variant: ambientMode

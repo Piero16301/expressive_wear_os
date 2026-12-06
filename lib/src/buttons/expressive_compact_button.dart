@@ -33,6 +33,8 @@ class ExpressiveCompactButton extends StatelessWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.borderSide,
+    this.radius,
+    this.selected = false,
     this.labelStyle,
     this.semanticLabel,
     this.hapticFeedback,
@@ -61,6 +63,8 @@ class ExpressiveCompactButton extends StatelessWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
   final BorderSide? borderSide;
+  final double? radius;
+  final bool selected;
   final TextStyle? labelStyle;
   final String? semanticLabel;
   final bool? hapticFeedback;
@@ -106,12 +110,13 @@ class ExpressiveCompactButton extends StatelessWidget {
     return ExpressiveInteractiveSurface(
       backgroundColor: backgroundColor ?? colors.container,
       foregroundColor: fg,
-      radius: ExpressiveShapes.full,
+      radius: radius ?? ExpressiveShapes.full,
       pressedRadius: tokens.shapes.small,
       borderSide: borderSide ?? colors.border,
       onTap: onPressed,
       onLongPress: onLongPress,
       enabled: enabled,
+      selected: selected,
       semanticLabel: semanticLabel ?? label,
       constraints: BoxConstraints(
         minHeight: height,

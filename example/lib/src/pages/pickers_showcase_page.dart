@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of Time (12h AM/PM), Timer (HH:MM:SS), and Date (3-step) pickers.
@@ -39,7 +40,7 @@ class _PickersShowcasePageState extends State<PickersShowcasePage> {
             ),
             ExpressiveButton(
               label: 'Time (12h AM/PM)',
-              iconData: Icons.schedule,
+              icon: const HugeIcon(icon: HugeIcons.strokeRoundedClock01),
               variant: ExpressiveVariant.filledVariant,
               onPressed: () => _openPicker(
                 ExpressiveTimePicker(
@@ -58,7 +59,7 @@ class _PickersShowcasePageState extends State<PickersShowcasePage> {
             const SizedBox(height: 6),
             ExpressiveButton(
               label: 'Timer (HH:MM:SS)',
-              iconData: Icons.timer_outlined,
+              icon: const HugeIcon(icon: HugeIcons.strokeRoundedTimer02),
               onPressed: () => _openPicker(
                 ExpressiveTimePicker.timer(
                   onConfirm: (h, m, s) {
@@ -76,7 +77,7 @@ class _PickersShowcasePageState extends State<PickersShowcasePage> {
             const SizedBox(height: 6),
             ExpressiveButton(
               label: 'Date (3 steps)',
-              iconData: Icons.calendar_today,
+              icon: const HugeIcon(icon: HugeIcons.strokeRoundedCalendar03),
               variant: ExpressiveVariant.outlined,
               onPressed: () => _openPicker(
                 ExpressiveDatePicker(

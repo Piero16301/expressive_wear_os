@@ -1,6 +1,7 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
 import 'package:expressive_wear_os/expressive_wear_os_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../test_helpers.dart';
@@ -52,7 +53,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Track'), findsOneWidget);
-        expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+        expect(findHugeIcon(HugeIcons.strokeRoundedPause), findsOneWidget);
 
         // Rotary adjusts volume upward (+delta).
         fake.controller.add(30);
@@ -62,7 +63,7 @@ void main() {
         // Tap Play/Pause -> morphs to circle + play icon.
         await tester.tap(find.byType(ExpressiveMediaPlayButton));
         await tester.pumpAndSettle();
-        expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+        expect(findHugeIcon(HugeIcons.strokeRoundedPlay), findsOneWidget);
 
         // Toggle AOD mode.
         await tester.tap(find.text('AOD'));

@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of cards, avatars, and swipe-to-reveal actions.
@@ -42,7 +43,10 @@ class _CardsAvatarsAndSwipePageState extends State<CardsAvatarsAndSwipePage> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               ExpressiveAvatar.image(image: widget.img1, size: 36),
-              const ExpressiveAvatar.icon(iconData: Icons.person, size: 36),
+              const ExpressiveAvatar.icon(
+                icon: HugeIcon(icon: HugeIcons.strokeRoundedUser),
+                size: 36,
+              ),
               const ExpressiveAvatar.monogram(initials: 'PM', size: 36),
               const ExpressiveAvatar.placeholder(size: 36),
             ],
@@ -51,12 +55,12 @@ class _CardsAvatarsAndSwipePageState extends State<CardsAvatarsAndSwipePage> {
           ExpressiveCaptionText(_swipeStatus, textAlign: TextAlign.center),
           ExpressiveSwipeToReveal(
             primaryAction: ExpressiveSwipeToRevealAction(
-              icon: Icons.delete_outline,
+              icon: HugeIcons.strokeRoundedDelete02,
               label: 'Delete',
               onPressed: () => setState(() => _swipeStatus = 'Deleted!'),
             ),
             secondaryAction: ExpressiveSwipeToRevealAction(
-              icon: Icons.archive_outlined,
+              icon: HugeIcons.strokeRoundedArchive01,
               role: ExpressiveColorRole.secondary,
               variant: ExpressiveVariant.filledVariant,
               onPressed: () => setState(() => _swipeStatus = 'Archived!'),
@@ -65,7 +69,7 @@ class _CardsAvatarsAndSwipePageState extends State<CardsAvatarsAndSwipePage> {
               title: 'Title Card + Icon',
               subtitle: 'Swipe left for 2 actions',
               time: 'Now',
-              iconData: Icons.mail_outline,
+              icon: const HugeIcon(icon: HugeIcons.strokeRoundedMail01),
               onTap: () {},
             ),
           ),
@@ -82,7 +86,7 @@ class _CardsAvatarsAndSwipePageState extends State<CardsAvatarsAndSwipePage> {
           const SizedBox(height: 6),
           ExpressiveAppCard(
             appName: 'Messages',
-            appIconData: Icons.chat_bubble_outline,
+            appIcon: const HugeIcon(icon: HugeIcons.strokeRoundedBubbleChat),
             time: '2m',
             title: 'Alex',
             body: 'Ready for the 5K run?',

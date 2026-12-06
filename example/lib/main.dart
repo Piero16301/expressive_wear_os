@@ -153,7 +153,7 @@ class _WearCatalogHomeState extends State<WearCatalogHome> {
         fit: StackFit.expand,
         children: [
           PageView(controller: _pageController, children: pages),
-          const ExpressiveTimeText(leadingText: 'M3E'),
+          const ExpressiveTimeText(),
           ExpressivePageIndicator(
             pageCount: pages.length,
             currentPage: _currentPage,

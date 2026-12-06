@@ -1,6 +1,7 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
 import 'package:expressive_wear_os/expressive_wear_os_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../test_helpers.dart';
@@ -74,7 +75,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedTick01));
       expect(hOut, 1);
       expect(mOut, 2);
       expect(sOut, 3);
@@ -96,13 +97,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Día'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedArrowRight01));
       await tester.pumpAndSettle();
       expect(find.text('Mes'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedArrowRight01));
       await tester.pumpAndSettle();
       expect(find.text('Año'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedTick01));
       expect(pickedDate, DateTime(2026, 5, 10));
       // 12h TimePicker tapping columns (hour -> minute -> AM/PM) + 24h mode.
       await tester.pumpWidget(
@@ -121,7 +122,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('PM'));
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedTick01));
       expect(hOut, 14);
       expect(mOut, 30);
 
@@ -176,7 +177,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedAdd01));
       await tester.pump();
       expect(val, closeTo(0.7, 0.01));
 
@@ -204,7 +205,7 @@ void main() {
           ExpressiveSlider(value: 0.5, enabled: false, onChanged: (_) {}),
         ),
       );
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedAdd01));
       await tester.pump();
     });
 
@@ -233,7 +234,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byIcon(Icons.remove));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedRemove01));
       await tester.pump();
       expect(val, 40.0);
 
@@ -253,12 +254,12 @@ void main() {
           Center(
             child: ExpressiveSwipeToReveal(
               primaryAction: ExpressiveSwipeToRevealAction(
-                icon: Icons.delete,
+                icon: HugeIcons.strokeRoundedDelete02,
                 label: 'Delete',
                 onPressed: () => deleted = true,
               ),
               secondaryAction: ExpressiveSwipeToRevealAction(
-                icon: Icons.archive,
+                icon: HugeIcons.strokeRoundedArchive01,
                 onPressed: () => archived = true,
               ),
               child: const ExpressiveButton(label: 'Email'),
@@ -274,9 +275,9 @@ void main() {
         const Duration(milliseconds: 200),
       );
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.archive), findsOneWidget);
+      expect(findHugeIcon(HugeIcons.strokeRoundedArchive01), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.archive));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedArchive01));
       await tester.pumpAndSettle();
       expect(archived, isTrue);
 
@@ -341,6 +342,7 @@ void main() {
       await tester.pumpWidget(
         wrapWatchApp(
           ExpressiveTimePicker(
+            key: const ValueKey('time12h'),
             mode: ExpressiveTimePickerMode.time12h,
             initialHour: 9,
             onConfirm: (_, _, _) {},
@@ -351,11 +353,33 @@ void main() {
       final p12 = find.byType(ExpressivePicker);
       await tester.tap(p12.at(2));
       await tester.pump();
-      fake.controller.add(120);
-      await tester.pump(const Duration(milliseconds: 200));
+      fake.controller.add(100);
+      await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();
 
-      // 3. ExpressiveDatePicker yearMonthDay + scrolling all 3 steps + back.
+      // 3. Localized ExpressiveDatePicker exercises intl DateFormat.MMM paths.
+      for (final loc in const [Locale('es', 'ES'), Locale('fr', 'FR')]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates:
+                ExpressiveLocalizations.localizationsDelegates,
+            supportedLocales: ExpressiveLocalizations.supportedLocales,
+            locale: loc,
+            home: Scaffold(
+              body: SizedBox.square(
+                dimension: 240,
+                child: ExpressiveDatePicker(
+                  initialDate: DateTime(2026, 1, 15),
+                  onConfirm: (_) {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // 4. ExpressiveDatePicker yearMonthDay + scrolling all 3 steps + back.
       await tester.pumpWidget(
         wrapWatchApp(
           ExpressiveDatePicker(
@@ -366,21 +390,30 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ExpressivePicker), const Offset(0, -40));
+      await tester.drag(
+        find.byKey(const ValueKey('date_year')),
+        const Offset(0, -40),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedArrowRight01));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ExpressivePicker), const Offset(0, -40));
+      await tester.drag(
+        find.byKey(const ValueKey('date_month')),
+        const Offset(0, -40),
+      );
       await tester.pumpAndSettle();
       // Tap previous value on left to go back, then tap right preview to
-      // advance (hits line 780).
+      // advance.
       await tester.tap(find.text('2027'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Jun'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedArrowRight01));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ExpressivePicker), const Offset(0, -100));
+      await tester.drag(
+        find.byKey(const ValueKey('date_day')),
+        const Offset(0, -100),
+      );
       await tester.pumpAndSettle();
 
       // 4. ExpressiveSlider remove button, segmented tap, limit haptic &
@@ -397,7 +430,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byIcon(Icons.remove));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedRemove01));
       await tester.pump();
       await tester.tapAt(tester.getCenter(find.byType(ExpressiveSlider)));
       await tester.pump();
@@ -497,7 +530,7 @@ void main() {
             child: ExpressiveSwipeToReveal(
               enableFullSwipe: false,
               primaryAction: ExpressiveSwipeToRevealAction(
-                icon: Icons.delete,
+                icon: HugeIcons.strokeRoundedDelete02,
                 onPressed: () {},
               ),
               child: const ExpressiveButton(label: 'Stay'),

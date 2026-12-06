@@ -170,5 +170,61 @@ void main() {
       );
       await tester.pump();
     });
+
+    testWidgets(
+      'ExpressivePageIndicator auto-hides after delay and reappears on move',
+      (tester) async {
+        await tester.pumpWidget(
+          wrapWatchApp(
+            const ExpressivePageIndicator(pageCount: 5, currentPage: 0),
+          ),
+        );
+
+        AnimatedOpacity opacityWidget() =>
+            tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity));
+
+        expect(opacityWidget().opacity, 1.0);
+
+        // After hideDelay (1500ms), indicator fades out.
+        await tester.pump(const Duration(milliseconds: 1600));
+        expect(opacityWidget().opacity, 0.0);
+
+        // Moving to another page makes it visible again.
+        await tester.pumpWidget(
+          wrapWatchApp(
+            const ExpressivePageIndicator(pageCount: 5, currentPage: 1),
+          ),
+        );
+        expect(opacityWidget().opacity, 1.0);
+
+        // Disabling autoHide keeps it permanently visible.
+        await tester.pumpWidget(
+          wrapWatchApp(
+            const ExpressivePageIndicator(
+              pageCount: 5,
+              currentPage: 1,
+              autoHide: false,
+              showBackground: false,
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 3));
+        expect(opacityWidget().opacity, 1.0);
+
+        // Smooth fractional sliding across > maxVisibleDots pages (no bounce).
+        for (final page in [0.0, 2.25, 3.0, 3.5, 4.0, 7.5, 10.0]) {
+          await tester.pumpWidget(
+            wrapWatchApp(
+              ExpressivePageIndicator(
+                pageCount: 11,
+                currentPage: page,
+                autoHide: false,
+              ),
+            ),
+          );
+          await tester.pump();
+        }
+      },
+    );
   });
 }

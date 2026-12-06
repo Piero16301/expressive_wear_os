@@ -120,7 +120,7 @@ class _ExpressiveLoadingButtonState extends State<ExpressiveLoadingButton>
                   IconTheme.merge(
                     data: IconThemeData(
                       color: colors.accent,
-                      size: ringSize * 0.62,
+                      size: ringSize * 0.48,
                     ),
                     child: widget.icon ?? Icon(widget.iconData),
                   ),

@@ -2,7 +2,10 @@ import 'dart:typed_data';
 
 import 'package:expressive_wear_os/expressive_wear_os.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'test_helpers.dart';
 
 final Uint8List _kTestPng = Uint8List.fromList(const [
   0x89,
@@ -243,7 +246,7 @@ void main() {
                   ),
                   ExpressiveSwipeToReveal(
                     primaryAction: ExpressiveSwipeToRevealAction(
-                      icon: Icons.delete,
+                      icon: HugeIcons.strokeRoundedDelete02,
                       onPressed: () {},
                     ),
                     child: const ExpressiveButton(label: 'Swipe me'),
@@ -268,7 +271,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedAdd01));
       expect(stepperVal, 60.0);
     });
 
@@ -282,7 +285,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedTick01));
       await tester.pumpAndSettle();
       expect(confirmedTime, isTrue);
 
@@ -295,7 +298,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedTick01));
       await tester.pumpAndSettle();
       expect(confirmedTimer, isTrue);
 
@@ -304,11 +307,11 @@ void main() {
         _watch(ExpressiveDatePicker(onConfirm: (_) => confirmedDate = true)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedArrowRight01));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedArrowRight01));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedTick01));
       await tester.pumpAndSettle();
       expect(confirmedDate, isTrue);
 

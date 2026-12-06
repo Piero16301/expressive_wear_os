@@ -80,6 +80,31 @@ void main() {
           ),
         ),
       );
+      final defaultCurved = tester.widget<ExpressiveCurvedText>(
+        find.descendant(
+          of: find.byKey(const ValueKey('live_time')),
+          matching: find.byType(ExpressiveCurvedText),
+        ),
+      );
+      expect(defaultCurved.backgroundColor, Colors.black);
+      expect(defaultCurved.color, const Color(0xFFCCCCCC));
+      expect(defaultCurved.inset, 13.0);
+
+      // TimeText without background capsule.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveTimeText(
+            time: DateTime(2026, 12, 5, 9, 30),
+            showBackground: false,
+          ),
+        ),
+      );
+      final noBgCurved = tester.widget<ExpressiveCurvedText>(
+        find.byType(ExpressiveCurvedText),
+      );
+      expect(noBgCurved.backgroundColor, isNull);
+      expect(noBgCurved.text, '09:30');
+
       await tester.pump(const Duration(seconds: 2));
       for (final cfg in [
         (

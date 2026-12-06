@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of the Wear OS media player with scalloped play/pause, album
@@ -21,10 +22,13 @@ class _MediaPlayerShowcasePageState extends State<MediaPlayerShowcasePage> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tokens = ExpressiveWearTheme.of(context);
+
     return ExpressiveMediaPlayer(
       title: 'Starlight Run',
       artist: 'Wear Synth',
-      appIconData: Icons.bolt,
+      appIcon: const HugeIcon(icon: HugeIcons.strokeRoundedFlash),
       isPlaying: _playing,
       progress: 0.78,
       volume: _volume,
@@ -36,8 +40,33 @@ class _MediaPlayerShowcasePageState extends State<MediaPlayerShowcasePage> {
       onNext: () {},
       footerActions: [
         ExpressiveCompactButton(
-          iconData: _liked ? Icons.favorite : Icons.favorite_border,
-          variant: _aod ? ExpressiveVariant.outlined : ExpressiveVariant.tonal,
+          selected: _liked,
+          backgroundColor: _aod && _liked
+              ? scheme.primary.withValues(alpha: 0.14)
+              : null,
+          borderSide: _aod && _liked
+              ? BorderSide(color: scheme.primary, width: 1.5)
+              : null,
+          icon: AnimatedSwitcher(
+            duration: ExpressiveMotion.fastDuration,
+            transitionBuilder: (child, animation) => ScaleTransition(
+              scale: CurvedAnimation(
+                parent: animation,
+                curve: ExpressiveSpringCurve(tokens.motion.fastSpatial),
+              ),
+              child: FadeTransition(opacity: animation, child: child),
+            ),
+            child: HugeIcon(
+              key: ValueKey(_liked),
+              icon: _liked
+                  ? HugeIcons.strokeRoundedHeartCheck
+                  : HugeIcons.strokeRoundedFavourite,
+              color: _aod && _liked ? scheme.primary : null,
+            ),
+          ),
+          variant: _aod
+              ? ExpressiveVariant.outlined
+              : (_liked ? ExpressiveVariant.filled : ExpressiveVariant.tonal),
           onPressed: () => setState(() => _liked = !_liked),
         ),
         ExpressiveCompactButton(

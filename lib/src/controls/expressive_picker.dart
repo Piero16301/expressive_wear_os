@@ -8,6 +8,7 @@ import 'package:expressive_wear_os/src/foundation/expressive_rotary_input.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:expressive_wear_os/src/l10n/expressive_localizations_helper.dart';
 import 'package:expressive_wear_os/src/messages.g.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,7 @@ class ExpressivePicker extends StatefulWidget {
     this.initialItem = 0,
     this.onSelectedItemChanged,
     this.focused = true,
+    this.overAndUnderCenterOpacity,
     this.enableRotary = true,
     this.rotarySensitivity = 0.72,
     this.looping = true,
@@ -37,6 +39,11 @@ class ExpressivePicker extends StatefulWidget {
   final int initialItem;
   final ValueChanged<int>? onSelectedItemChanged;
   final bool focused;
+
+  /// Optional override for the opacity of wheel items above and below the
+  /// selected center item. Defaults to `0.55` when [focused] is true and `0.0`
+  /// otherwise.
+  final double? overAndUnderCenterOpacity;
 
   /// Whether the Wear OS rotary crown drives this picker while [focused] is
   /// true.
@@ -67,6 +74,20 @@ class _ExpressivePickerState extends State<ExpressivePicker> {
     super.initState();
     _selectedIndex = widget.initialItem.clamp(0, widget.itemCount - 1);
     _controller = FixedExtentScrollController(initialItem: _selectedIndex);
+  }
+
+  @override
+  void didUpdateWidget(covariant ExpressivePicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.itemCount != oldWidget.itemCount && widget.itemCount > 0) {
+      final clamped = _selectedIndex.clamp(0, widget.itemCount - 1);
+      if (clamped != _selectedIndex) {
+        _selectedIndex = clamped;
+        if (_controller.hasClients) {
+          _controller.jumpToItem(clamped);
+        }
+      }
+    }
   }
 
   @override
@@ -148,9 +169,13 @@ class _ExpressivePickerState extends State<ExpressivePicker> {
           child: ListWheelScrollView.useDelegate(
             controller: _controller,
             itemExtent: widget.itemExtent,
-            physics: const FixedExtentScrollPhysics(),
+            physics: widget.focused
+                ? const FixedExtentScrollPhysics()
+                : const NeverScrollableScrollPhysics(),
             diameterRatio: 1.6,
-            overAndUnderCenterOpacity: widget.focused ? 0.55 : 0.0,
+            overAndUnderCenterOpacity:
+                widget.overAndUnderCenterOpacity ??
+                (widget.focused ? 0.55 : 0.0),
             onSelectedItemChanged: (index) {
               final normalized = widget.itemCount > 0
                   ? index % widget.itemCount
@@ -485,7 +510,7 @@ class _ExpressiveTimePickerState extends State<ExpressiveTimePicker> {
                 ],
               ),
               ExpressiveEdgeButton(
-                iconData: Icons.check,
+                icon: const HugeIcon(icon: HugeIcons.strokeRoundedTick01),
                 variant: ExpressiveVariant.filled,
                 onPressed: () {
                   final finalHour = _is12h
@@ -641,12 +666,6 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
       _DatePart.year => widget.yearLabel ?? l10n.datePickerYear,
     };
 
-    String partCurrentValue(_DatePart p) => switch (p) {
-      _DatePart.day => _day.toString().padLeft(2, '0'),
-      _DatePart.month => months[_month - 1],
-      _DatePart.year => '$_year',
-    };
-
     final valueStyle = tokens.typography.numeralMedium.copyWith(
       fontSize: isLarge ? 38.0 : 34.0,
       height: 1,
@@ -663,16 +682,33 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
                 isLarge ? 124.0 : 104.0,
               )
             : (isLarge ? 116.0 : 100.0);
+        final availableWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
         final itemExtent = (available / 2.5).clamp(34.0, 46.0);
         final activePart = parts[_stepIndex];
+        final peekX = availableWidth * 0.40;
 
-        Widget buildActiveWheel(_DatePart p) {
+        Widget buildWheel(
+          _DatePart p, {
+          required bool isFocused,
+          required double focusFactor,
+        }) {
+          final selectedColor = Color.lerp(
+            dim.primaryDim,
+            scheme.onSurface,
+            focusFactor,
+          )!;
+          final overUnderOpacity = (focusFactor * 0.55).clamp(0.0, 1.0);
+
           return switch (p) {
             _DatePart.month => ExpressivePicker(
               key: const ValueKey('date_month'),
               width: isLarge ? 110 : 94,
               height: available,
               itemExtent: itemExtent,
+              focused: isFocused,
+              overAndUnderCenterOpacity: overUnderOpacity,
               rotarySensitivity: widget.rotarySensitivity,
               itemCount: 12,
               initialItem: _month - 1,
@@ -683,7 +719,7 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
               itemBuilder: (context, i, sel) => Text(
                 months[i],
                 style: valueStyle.copyWith(
-                  color: sel ? scheme.onSurface : scheme.onSurfaceVariant,
+                  color: sel ? selectedColor : scheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -692,6 +728,8 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
               width: isLarge ? 92 : 80,
               height: available,
               itemExtent: itemExtent,
+              focused: isFocused,
+              overAndUnderCenterOpacity: overUnderOpacity,
               rotarySensitivity: widget.rotarySensitivity,
               itemCount: _daysInMonth,
               initialItem: _day - 1,
@@ -699,7 +737,7 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
               itemBuilder: (context, i, sel) => Text(
                 (i + 1).toString().padLeft(2, '0'),
                 style: valueStyle.copyWith(
-                  color: sel ? scheme.onSurface : scheme.onSurfaceVariant,
+                  color: sel ? selectedColor : scheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -708,6 +746,8 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
               width: isLarge ? 124 : 108,
               height: available,
               itemExtent: itemExtent,
+              focused: isFocused,
+              overAndUnderCenterOpacity: overUnderOpacity,
               rotarySensitivity: widget.rotarySensitivity,
               itemCount: yearCount,
               initialItem: (_year - widget.minYear).clamp(0, yearCount - 1),
@@ -719,7 +759,7 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
               itemBuilder: (context, i, sel) => Text(
                 '${widget.minYear + i}',
                 style: valueStyle.copyWith(
-                  color: sel ? scheme.onSurface : scheme.onSurfaceVariant,
+                  color: sel ? selectedColor : scheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -735,59 +775,97 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  partTitle(activePart),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: tokens.typography.titleSmall.copyWith(
-                    color: scheme.primary,
+                child: AnimatedSwitcher(
+                  duration: ExpressiveMotion.fastDuration,
+                  child: Text(
+                    partTitle(activePart),
+                    key: ValueKey(activePart),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: tokens.typography.titleSmall.copyWith(
+                      color: scheme.primary,
+                    ),
                   ),
                 ),
               ),
               SizedBox(
                 width: double.infinity,
                 height: available,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (_stepIndex > 0)
-                      Positioned(
-                        left: 6,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _stepIndex--),
-                          child: Text(
-                            partCurrentValue(parts[_stepIndex - 1]),
-                            style: tokens.typography.titleMedium.copyWith(
-                              color: dim.primaryDim.withValues(alpha: 0.45),
+                child: ClipRect(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: _stepIndex.toDouble()),
+                    duration: ExpressiveMotion.defaultDuration,
+                    curve: ExpressiveSpringCurve(tokens.motion.defaultEffects),
+                    builder: (context, animatedStep, _) {
+                      return Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          for (var idx = 0; idx < parts.length; idx++)
+                            Builder(
+                              builder: (context) {
+                                final offset = idx - animatedStep;
+                                final absOffset = offset.abs();
+                                final focusFactor = (1.0 - absOffset).clamp(
+                                  0.0,
+                                  1.0,
+                                );
+                                final scale = 0.48 + 0.52 * focusFactor;
+                                final opacity = absOffset <= 1.0
+                                    ? (0.50 + 0.50 * focusFactor)
+                                    : (0.50 *
+                                          (1.0 - (absOffset - 1.0)).clamp(
+                                            0.0,
+                                            1.0,
+                                          ));
+                                final dx = offset * peekX;
+                                final isCurrent = idx == _stepIndex;
+
+                                var child = buildWheel(
+                                  parts[idx],
+                                  isFocused: isCurrent,
+                                  focusFactor: focusFactor,
+                                );
+
+                                if (!isCurrent) {
+                                  final canTap = absOffset <= 1.25;
+                                  child = IgnorePointer(
+                                    ignoring: !canTap,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: canTap
+                                          ? () =>
+                                                setState(() => _stepIndex = idx)
+                                          : null,
+                                      child: child,
+                                    ),
+                                  );
+                                }
+
+                                return Transform.translate(
+                                  offset: Offset(dx, 0),
+                                  child: Transform.scale(
+                                    scale: scale,
+                                    child: Opacity(
+                                      opacity: opacity.clamp(0.0, 1.0),
+                                      child: child,
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
-                          ),
-                        ),
-                      ),
-                    AnimatedSwitcher(
-                      duration: ExpressiveMotion.fastDuration,
-                      child: buildActiveWheel(activePart),
-                    ),
-                    if (!isLastStep)
-                      Positioned(
-                        right: 6,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _stepIndex++),
-                          child: Text(
-                            partCurrentValue(parts[_stepIndex + 1]),
-                            style: tokens.typography.titleMedium.copyWith(
-                              color: dim.primaryDim.withValues(alpha: 0.45),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
               ExpressiveEdgeButton(
-                iconData: isLastStep ? Icons.check : Icons.chevron_right,
+                icon: HugeIcon(
+                  icon: isLastStep
+                      ? HugeIcons.strokeRoundedTick01
+                      : HugeIcons.strokeRoundedArrowRight01,
+                ),
                 variant: isLastStep
                     ? ExpressiveVariant.filled
                     : ExpressiveVariant.tonal,

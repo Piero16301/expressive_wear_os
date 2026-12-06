@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of circular segmented/overflow progress indicators and linear
@@ -34,7 +35,7 @@ class _IndicatorsAndProgressPageState extends State<IndicatorsAndProgressPage> {
                 segments: 6,
                 allowOverflow: true,
                 size: 58,
-                iconData: Icons.local_fire_department,
+                child: const HugeIcon(icon: HugeIcons.strokeRoundedFire),
               ),
               const SizedBox(height: 10),
               ExpressiveLinearProgressIndicator(

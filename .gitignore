@@ -125,3 +125,4 @@ app.*.symbols
 # Extra files
 .metadata
 graphify-out/
+.DS_Store

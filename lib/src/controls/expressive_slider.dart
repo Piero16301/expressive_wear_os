@@ -4,6 +4,7 @@ import 'package:expressive_wear_os/src/foundation/expressive_colors.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_rotary_input.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:expressive_wear_os/src/messages.g.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Wear OS Material 3 Expressive inline slider (`Slider` in the official Figma
@@ -17,8 +18,8 @@ class ExpressiveSlider extends StatelessWidget {
     this.max = 1,
     this.segments,
     this.step,
-    this.decreaseIcon = Icons.remove,
-    this.increaseIcon = Icons.add,
+    this.decreaseIcon = HugeIcons.strokeRoundedRemove01,
+    this.increaseIcon = HugeIcons.strokeRoundedAdd01,
     this.enableRotary = false,
     this.invertRotary = false,
     this.focusNode,
@@ -45,8 +46,8 @@ class ExpressiveSlider extends StatelessWidget {
 
   /// Step delta applied by the − / + buttons. Defaults to `(max - min) / (segments ?? 10)`.
   final double? step;
-  final IconData decreaseIcon;
-  final IconData increaseIcon;
+  final List<List<dynamic>> decreaseIcon;
+  final List<List<dynamic>> increaseIcon;
 
   /// Enables Wear OS rotary crown control for this slider. Defaults to `false`
   /// so inline sliders inside scrollable lists don't conflict with
@@ -203,7 +204,7 @@ class _SliderStepButton extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final List<List<dynamic>> icon;
   final Color color;
   final bool enabled;
   final BorderRadius borderRadius;
@@ -218,8 +219,8 @@ class _SliderStepButton extends StatelessWidget {
         width: 44,
         height: double.infinity,
         child: Center(
-          child: Icon(
-            icon,
+          child: HugeIcon(
+            icon: icon,
             size: 20,
             color: enabled ? color : color.withValues(alpha: 0.38),
           ),

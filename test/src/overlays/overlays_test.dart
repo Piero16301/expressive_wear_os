@@ -1,5 +1,6 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../test_helpers.dart';
@@ -49,7 +50,7 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(find.text('Modal'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findHugeIcon(HugeIcons.strokeRoundedTick01));
       await tester.pumpAndSettle();
       expect(find.text('Modal'), findsNothing);
     });
@@ -72,6 +73,18 @@ void main() {
         expect(find.byType(ExpressiveConfirmationOverlay), findsOneWidget);
       }
 
+      // Custom IconData path on ExpressiveConfirmationOverlay.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const ExpressiveConfirmationOverlay(
+            iconData: Icons.star,
+            autoDismissDuration: null,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byIcon(Icons.star), findsOneWidget);
+
       await tester.pumpWidget(
         wrapWatchApp(
           const ExpressiveAlertDialog(
@@ -89,7 +102,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byIcon(Icons.phonelink_ring), findsOneWidget);
+      expect(findHugeIcon(HugeIcons.strokeRoundedSmartPhone01), findsOneWidget);
     });
 
     testWidgets('showExpressiveConfirmation & showExpressiveOpenOnPhone', (

@@ -3,8 +3,14 @@ import 'dart:typed_data';
 
 import 'package:expressive_wear_os/expressive_wear_os.dart';
 import 'package:expressive_wear_os/expressive_wear_os_platform_interface.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+
+Finder findHugeIcon(List<List<dynamic>> icon) {
+  return find.byWidgetPredicate((w) => w is HugeIcon && w.icon == icon);
+}
 
 final Uint8List kTestPngBytes = Uint8List.fromList(const [
   0x89,

@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of the Material 3 Expressive shapes library and Wear tile layout.
@@ -16,18 +17,39 @@ class ShapesAndTilesPage extends StatelessWidget {
       ExpressiveShapeType.heart,
     ];
     return ExpressiveTileScaffold(
+      contentPadding: const EdgeInsets.fromLTRB(14, 28, 14, 16),
+      headerSpacing: 4,
+      bottomSpacing: 4,
       header: const ExpressiveTileHeader(
-        iconData: Icons.auto_awesome,
+        icon: HugeIcon(icon: HugeIcons.strokeRoundedSparkles),
         title: 'Shapes & Tiles',
       ),
-      body: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        alignment: WrapAlignment.center,
-        children: [
-          for (final s in sampleShapes)
-            ExpressiveShapeContainer(shape: s, size: 38),
-        ],
+      body: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  ExpressiveShapeContainer(shape: sampleShapes[i], size: 32),
+                ],
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 3; i < 6; i++) ...[
+                  if (i > 3) const SizedBox(width: 8),
+                  ExpressiveShapeContainer(shape: sampleShapes[i], size: 32),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
       bottom: const ExpressiveBottomLabel(
         label: '35 M3E Shapes',

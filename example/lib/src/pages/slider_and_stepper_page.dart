@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of segmented slider and full-screen stepper.
@@ -34,7 +35,7 @@ class _SliderAndStepperPageState extends State<SliderAndStepperPage> {
           const SizedBox(height: 10),
           ExpressiveCompactButton(
             label: 'Open Stepper (${_volume.round()}%)',
-            iconData: Icons.volume_up,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedVolumeHigh),
             variant: ExpressiveVariant.filled,
             onPressed: () {
               Navigator.of(context).push(
@@ -51,7 +52,10 @@ class _SliderAndStepperPageState extends State<SliderAndStepperPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.volume_up, size: 22),
+                            const HugeIcon(
+                              icon: HugeIcons.strokeRoundedVolumeHigh,
+                              size: 22,
+                            ),
                             Text('${_volume.round()}%'),
                           ],
                         ),

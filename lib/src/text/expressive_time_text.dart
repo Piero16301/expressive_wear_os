@@ -22,6 +22,11 @@ class ExpressiveCurvedText extends StatelessWidget {
     this.placement = ExpressiveCurvedTextPlacement.top,
     this.style,
     this.color,
+    this.backgroundColor,
+    this.backgroundPadding = const EdgeInsets.symmetric(
+      horizontal: 6,
+      vertical: 2,
+    ),
     this.inset = 10,
     super.key,
   });
@@ -30,6 +35,13 @@ class ExpressiveCurvedText extends StatelessWidget {
   final ExpressiveCurvedTextPlacement placement;
   final TextStyle? style;
   final Color? color;
+
+  /// Optional curved capsule background drawn behind the text arc (e.g. the
+  /// `#000000` curved scrim behind `TimeText` in the Wear OS Figma kit).
+  final Color? backgroundColor;
+
+  /// Padding around the text glyphs when [backgroundColor] is non-null.
+  final EdgeInsets backgroundPadding;
 
   /// Distance in logical pixels from the circular screen edge to the text
   /// centerline.
@@ -54,6 +66,8 @@ class ExpressiveCurvedText extends StatelessWidget {
           style: resolvedStyle,
           placement: placement,
           inset: inset,
+          backgroundColor: backgroundColor,
+          backgroundPadding: backgroundPadding,
         ),
       ),
     );
@@ -66,12 +80,19 @@ class _CurvedTextPainter extends CustomPainter {
     required this.style,
     required this.placement,
     required this.inset,
+    this.backgroundColor,
+    this.backgroundPadding = const EdgeInsets.symmetric(
+      horizontal: 6,
+      vertical: 2,
+    ),
   });
 
   final String text;
   final TextStyle style;
   final ExpressiveCurvedTextPlacement placement;
   final double inset;
+  final Color? backgroundColor;
+  final EdgeInsets backgroundPadding;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -84,6 +105,7 @@ class _CurvedTextPainter extends CustomPainter {
 
     final painters = <TextPainter>[];
     var totalWidth = 0.0;
+    var maxCharHeight = 0.0;
     for (final rune in text.runes) {
       final char = String.fromCharCode(rune);
       final tp = TextPainter(
@@ -92,13 +114,44 @@ class _CurvedTextPainter extends CustomPainter {
       )..layout();
       painters.add(tp);
       totalWidth += tp.width + letterSpacing;
+      if (tp.height > maxCharHeight) {
+        maxCharHeight = tp.height;
+      }
     }
     if (painters.isNotEmpty) {
       totalWidth -= letterSpacing;
     }
 
-    final totalAngle = totalWidth / radius;
     final isTop = placement == ExpressiveCurvedTextPlacement.top;
+
+    if (backgroundColor != null && maxCharHeight > 0) {
+      final strokeWidth = maxCharHeight + backgroundPadding.vertical;
+      final outerArcLength = totalWidth + backgroundPadding.horizontal;
+      final centerlineArcLength = math.max<double>(
+        0,
+        outerArcLength - strokeWidth,
+      );
+      final bgSweepAngle = centerlineArcLength > 0
+          ? centerlineArcLength / radius
+          : 0.0001;
+      final centerAngle = isTop ? -math.pi / 2 : math.pi / 2;
+      final bgStartAngle = centerAngle - bgSweepAngle / 2;
+      final bgPaint = Paint()
+        ..color = backgroundColor!
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..isAntiAlias = true;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        bgStartAngle,
+        bgSweepAngle,
+        false,
+        bgPaint,
+      );
+    }
+
+    final totalAngle = totalWidth / radius;
     var currentAngle = isTop
         ? -math.pi / 2 - totalAngle / 2
         : math.pi / 2 + totalAngle / 2;
@@ -128,13 +181,16 @@ class _CurvedTextPainter extends CustomPainter {
     return oldDelegate.text != text ||
         oldDelegate.style != style ||
         oldDelegate.placement != placement ||
-        oldDelegate.inset != inset;
+        oldDelegate.inset != inset ||
+        oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.backgroundPadding != backgroundPadding;
   }
 }
 
 /// Top-edge curved clock widget (`TimeText` in the official Wear OS Figma kit)
-/// supporting 12-hour and 24-hour formats, optional leading status text, and
-/// user font-scaling (e.g. `1.24` for Largest).
+/// supporting 12-hour and 24-hour formats, curved black background capsule,
+/// optional leading status text, and user font-scaling (e.g. `1.24` for
+/// Largest).
 class ExpressiveTimeText extends StatefulWidget {
   const new({
     this.time,
@@ -144,8 +200,10 @@ class ExpressiveTimeText extends StatefulWidget {
     this.textScaleFactor = 1.0,
     this.color,
     this.leadingColor,
+    this.backgroundColor,
+    this.showBackground = true,
     this.style,
-    this.inset = 11,
+    this.inset,
     super.key,
   });
 
@@ -153,7 +211,7 @@ class ExpressiveTimeText extends StatefulWidget {
   /// second.
   final DateTime? time;
 
-  /// Whether to format in 24-hour (`10:09`) or 12-hour (`10:09 AM`) format.
+  /// Whether to format in 24-hour (`09:30`) or 12-hour (`9:30`) format.
   final bool use24HourFormat;
 
   /// Optional status prefix curved before the time (e.g. `"Workout"`).
@@ -165,16 +223,33 @@ class ExpressiveTimeText extends StatefulWidget {
   /// Font scale multiplier (`1.0` Default, `1.24` Largest in Figma).
   final double textScaleFactor;
 
+  /// Foreground color of the time digits. Defaults to `#CCCCCC`
+  /// (`semantic/grey` in the Wear OS Figma kit) when [showBackground] is true.
   final Color? color;
   final Color? leadingColor;
+
+  /// Color of the curved capsule scrim behind the time. Defaults to
+  /// `Colors.black` (`#000000`, `background/background` in Figma) when
+  /// [showBackground] is true.
+  final Color? backgroundColor;
+
+  /// Whether to draw the curved background capsule behind the time text.
+  final bool showBackground;
+
   final TextStyle? style;
-  final double inset;
+
+  /// Distance in logical pixels from the circular screen edge to the text
+  /// centerline. When null, aligns the curved background capsule `2 dp` from
+  /// the screen bezel (`13 dp` at default 15sp scale, `15 dp` at 124% scale).
+  final double? inset;
 
   @override
   State<ExpressiveTimeText> createState() => _ExpressiveTimeTextState();
 }
 
 class _ExpressiveTimeTextState extends State<ExpressiveTimeText> {
+  static const Color _figmaTimeTextColor = Color(0xFFCCCCCC);
+
   Timer? _timer;
   DateTime _now = DateTime.now();
 
@@ -217,15 +292,22 @@ class _ExpressiveTimeTextState extends State<ExpressiveTimeText> {
         : timeStr;
 
     final base = widget.style ?? tokens.typography.arcMedium;
-    final scaled = base.copyWith(
-      fontSize: (base.fontSize ?? 15) * widget.textScaleFactor,
-    );
+    final scaledFontSize = (base.fontSize ?? 15) * widget.textScaleFactor;
+    final scaled = base.copyWith(fontSize: scaledFontSize);
+    final lineHeight = scaledFontSize * (scaled.height ?? 1.2);
+    final effectiveInset = widget.inset ?? ((lineHeight + 4) / 2 + 2);
+    final effectiveBackground = widget.showBackground
+        ? (widget.backgroundColor ?? Colors.black)
+        : null;
+    final effectiveColor =
+        widget.color ?? (widget.showBackground ? _figmaTimeTextColor : null);
 
     return ExpressiveCurvedText(
       text: text,
       style: scaled,
-      color: widget.color,
-      inset: widget.inset,
+      color: effectiveColor,
+      backgroundColor: effectiveBackground,
+      inset: effectiveInset,
     );
   }
 }

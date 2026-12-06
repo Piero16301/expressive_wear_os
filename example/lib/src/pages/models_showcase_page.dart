@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of the cross-app models [AppDeviceInfo] and [AppPackageInfo],
@@ -59,11 +60,11 @@ class _ModelsShowcasePageState extends State<ModelsShowcasePage> {
           // AppDeviceInfo
           const ExpressiveListSubHeader(
             text: 'AppDeviceInfo',
-            iconData: Icons.watch_outlined,
+            icon: HugeIcon(icon: HugeIcons.strokeRoundedSmartWatch01),
           ),
           ExpressiveAppCard(
             appName: '${_deviceInfo.brand} · ${_deviceInfo.platform}',
-            appIconData: Icons.memory,
+            appIcon: const HugeIcon(icon: HugeIcons.strokeRoundedCpu),
             time: 'API ${_deviceInfo.osBuild}',
             title: _deviceInfo.model ?? _deviceInfo.id,
             body:
@@ -75,7 +76,7 @@ class _ModelsShowcasePageState extends State<ModelsShowcasePage> {
           const SizedBox(height: 6),
           ExpressiveCompactButton(
             label: 'Simulate RAM update',
-            iconData: Icons.refresh,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedRefresh),
             variant: ExpressiveVariant.filledVariant,
             onPressed: () {
               setState(() {
@@ -91,11 +92,11 @@ class _ModelsShowcasePageState extends State<ModelsShowcasePage> {
           // AppPackageInfo
           const ExpressiveListSubHeader(
             text: 'AppPackageInfo',
-            iconData: Icons.inventory_2_outlined,
+            icon: HugeIcon(icon: HugeIcons.strokeRoundedPackage),
           ),
           ExpressiveAppCard(
             appName: 'v${_packageInfo.version}+${_packageInfo.buildNumber}',
-            appIconData: Icons.apps,
+            appIcon: const HugeIcon(icon: HugeIcons.strokeRoundedGridView),
             time: _packageInfo.updateTime.toIso8601String().substring(0, 10),
             title: _packageInfo.appName,
             body: 'JSON round-trip ==: ${packageRoundTrip == _packageInfo}',
@@ -104,7 +105,7 @@ class _ModelsShowcasePageState extends State<ModelsShowcasePage> {
           const SizedBox(height: 6),
           ExpressiveCompactButton(
             label: 'Bump build (+1)',
-            iconData: Icons.add,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedAdd01),
             onPressed: () {
               setState(() {
                 final nextBuild =

@@ -6,6 +6,7 @@ import 'package:expressive_wear_os/src/foundation/expressive_motion.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:expressive_wear_os/src/l10n/expressive_localizations_helper.dart';
 import 'package:expressive_wear_os/src/text/expressive_time_text.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Confirmation overlay presets matching the official Wear OS Figma
@@ -95,12 +96,12 @@ class _ExpressiveConfirmationOverlayState
     super.dispose();
   }
 
-  IconData get _defaultIcon => switch (widget.type) {
-    ExpressiveConfirmationType.success => Icons.check,
-    ExpressiveConfirmationType.failed => Icons.close,
-    ExpressiveConfirmationType.generic => Icons.done,
-    ExpressiveConfirmationType.latency => Icons.hourglass_top,
-    ExpressiveConfirmationType.longText => Icons.check,
+  List<List<dynamic>> get _defaultIcon => switch (widget.type) {
+    ExpressiveConfirmationType.success => HugeIcons.strokeRoundedTick01,
+    ExpressiveConfirmationType.failed => HugeIcons.strokeRoundedCancel01,
+    ExpressiveConfirmationType.generic => HugeIcons.strokeRoundedTick02,
+    ExpressiveConfirmationType.latency => HugeIcons.strokeRoundedHourglass,
+    ExpressiveConfirmationType.longText => HugeIcons.strokeRoundedTick01,
   };
 
   @override
@@ -148,7 +149,11 @@ class _ExpressiveConfirmationOverlayState
               child: Center(
                 child: IconTheme.merge(
                   data: IconThemeData(color: iconFg, size: 40),
-                  child: widget.icon ?? Icon(widget.iconData ?? _defaultIcon),
+                  child:
+                      widget.icon ??
+                      (widget.iconData != null
+                          ? Icon(widget.iconData)
+                          : HugeIcon(icon: _defaultIcon)),
                 ),
               ),
             ),
@@ -295,10 +300,12 @@ class _ExpressiveOpenOnPhoneOverlayState
                       color: scheme.primaryContainer,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.phonelink_ring,
-                      size: 38,
-                      color: scheme.onPrimaryContainer,
+                    child: Center(
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedSmartPhone01,
+                        size: 38,
+                        color: scheme.onPrimaryContainer,
+                      ),
                     ),
                   ),
                   AnimatedBuilder(

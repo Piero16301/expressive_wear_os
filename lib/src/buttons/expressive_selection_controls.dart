@@ -1,5 +1,6 @@
 import 'package:expressive_wear_os/src/foundation/expressive_motion.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Material 3 Expressive Wear OS toggle switch (`Base / SelectionControl / Switch`).
@@ -67,8 +68,8 @@ class ExpressiveSwitch extends StatelessWidget {
           height: checked ? 14 : 11,
           decoration: BoxDecoration(color: thumbColor, shape: BoxShape.circle),
           child: checked
-              ? Icon(
-                  Icons.check,
+              ? HugeIcon(
+                  icon: HugeIcons.strokeRoundedTick01,
                   size: 10,
                   color: enabled ? trackColor : scheme.surface,
                 )
@@ -136,8 +137,8 @@ class ExpressiveCheckbox extends StatelessWidget {
         scale: checked ? 1 : 0,
         duration: ExpressiveMotion.fastDuration,
         curve: ExpressiveSpringCurve(motion.fastSpatial),
-        child: Icon(
-          Icons.check,
+        child: HugeIcon(
+          icon: HugeIcons.strokeRoundedTick01,
           size: 14,
           color: !enabled ? scheme.surface : (checkColor ?? scheme.onPrimary),
         ),

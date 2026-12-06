@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Showcase of alert dialogs and confirmation / open-on-phone overlays.
@@ -14,7 +15,7 @@ class DialogsAndOverlaysPage extends StatelessWidget {
         children: [
           ExpressiveButton(
             label: 'Alert Dialog',
-            iconData: Icons.help_outline,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedHelpCircle),
             variant: ExpressiveVariant.filledVariant,
             onPressed: () async {
               var deleteSplits = true;
@@ -23,7 +24,7 @@ class DialogsAndOverlaysPage extends StatelessWidget {
                 context,
                 builder: (ctx) => StatefulBuilder(
                   builder: (ctx, setDialogState) => ExpressiveAlertDialog(
-                    iconData: Icons.delete_outline,
+                    icon: const HugeIcon(icon: HugeIcons.strokeRoundedDelete02),
                     title: 'Delete workout?',
                     message:
                         'This will permanently remove your 5K Morning Run '
@@ -78,13 +79,15 @@ class DialogsAndOverlaysPage extends StatelessWidget {
           const SizedBox(height: 6),
           ExpressiveButton(
             label: 'Success Overlay',
-            iconData: Icons.check_circle_outline,
+            icon: const HugeIcon(
+              icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+            ),
             onPressed: () => showExpressiveConfirmation(context, text: 'Sent'),
           ),
           const SizedBox(height: 6),
           ExpressiveButton(
             label: 'Open on Phone',
-            iconData: Icons.phonelink_ring,
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedSmartPhone01),
             variant: ExpressiveVariant.outlined,
             onPressed: () => showExpressiveOpenOnPhone(context),
           ),

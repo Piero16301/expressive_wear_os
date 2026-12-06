@@ -8,6 +8,7 @@ import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:expressive_wear_os/src/indicators/expressive_level_indicator.dart';
 import 'package:expressive_wear_os/src/l10n/expressive_localizations_helper.dart';
 import 'package:expressive_wear_os/src/messages.g.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Full-screen Wear OS stepper (`Stepper` in the official Figma kit —
@@ -22,8 +23,8 @@ class ExpressiveStepper extends StatelessWidget {
     this.min = 0,
     this.max = 100,
     this.step = 10,
-    this.increaseIcon = Icons.add,
-    this.decreaseIcon = Icons.remove,
+    this.increaseIcon = HugeIcons.strokeRoundedAdd01,
+    this.decreaseIcon = HugeIcons.strokeRoundedRemove01,
     this.buttonFilled = false,
     this.showLevelIndicator = true,
     this.enableRotary = true,
@@ -42,8 +43,8 @@ class ExpressiveStepper extends StatelessWidget {
   final double min;
   final double max;
   final double step;
-  final IconData increaseIcon;
-  final IconData decreaseIcon;
+  final List<List<dynamic>> increaseIcon;
+  final List<List<dynamic>> decreaseIcon;
 
   /// When true, renders tonal pill fills behind the + and − buttons
   /// (`Button Fill=Yes` in Figma).
@@ -94,7 +95,7 @@ class ExpressiveStepper extends StatelessWidget {
     final fraction = ((value - min) / (max - min)).clamp(0.0, 1.0);
 
     Widget buildButton({
-      required IconData icon,
+      required List<List<dynamic>> icon,
       required bool active,
       required VoidCallback onTap,
       required String label,
@@ -112,8 +113,8 @@ class ExpressiveStepper extends StatelessWidget {
         width: 84,
         height: 44,
         child: Center(
-          child: Icon(
-            icon,
+          child: HugeIcon(
+            icon: icon,
             size: 24,
             color: active
                 ? colors.content

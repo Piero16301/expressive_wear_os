@@ -7,6 +7,7 @@ import 'package:expressive_wear_os/src/foundation/expressive_shapes.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:expressive_wear_os/src/l10n/expressive_localizations_helper.dart';
 import 'package:expressive_wear_os/src/scroll/expressive_scrollbar.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bottom action layout options matching the official Wear OS Figma `Dialog`
@@ -37,8 +38,8 @@ class ExpressiveAngledButtonPair extends StatelessWidget {
   const new({
     required this.onDismiss,
     required this.onConfirm,
-    this.dismissIcon = Icons.close,
-    this.confirmIcon = Icons.check,
+    this.dismissIcon = HugeIcons.strokeRoundedCancel01,
+    this.confirmIcon = HugeIcons.strokeRoundedTick01,
     this.confirmRole = ExpressiveColorRole.primary,
     this.size = 56,
     super.key,
@@ -46,8 +47,8 @@ class ExpressiveAngledButtonPair extends StatelessWidget {
 
   final VoidCallback? onDismiss;
   final VoidCallback? onConfirm;
-  final IconData dismissIcon;
-  final IconData confirmIcon;
+  final List<List<dynamic>> dismissIcon;
+  final List<List<dynamic>> confirmIcon;
   final ExpressiveColorRole confirmRole;
   final double size;
 
@@ -75,7 +76,11 @@ class ExpressiveAngledButtonPair extends StatelessWidget {
           height: size,
           semanticLabel: l10n.dialogCancel,
           child: Center(
-            child: Icon(dismissIcon, color: dismissColors.content, size: 24),
+            child: HugeIcon(
+              icon: dismissIcon,
+              color: dismissColors.content,
+              size: 24,
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -95,8 +100,8 @@ class ExpressiveAngledButtonPair extends StatelessWidget {
             child: Center(
               child: Transform.rotate(
                 angle: 0.72,
-                child: Icon(
-                  confirmIcon,
+                child: HugeIcon(
+                  icon: confirmIcon,
                   color: confirmColors.content,
                   size: 24,
                 ),
@@ -128,8 +133,8 @@ class ExpressiveAlertDialog extends StatefulWidget {
     this.onDismiss,
     this.confirmLabel,
     this.dismissLabel,
-    this.confirmIcon = Icons.check,
-    this.dismissIcon = Icons.close,
+    this.confirmIcon = HugeIcons.strokeRoundedTick01,
+    this.dismissIcon = HugeIcons.strokeRoundedCancel01,
     this.confirmRole = ExpressiveColorRole.primary,
     this.backgroundColor,
     super.key,
@@ -150,8 +155,8 @@ class ExpressiveAlertDialog extends StatefulWidget {
   final VoidCallback? onDismiss;
   final String? confirmLabel;
   final String? dismissLabel;
-  final IconData confirmIcon;
-  final IconData dismissIcon;
+  final List<List<dynamic>> confirmIcon;
+  final List<List<dynamic>> dismissIcon;
   final ExpressiveColorRole confirmRole;
   final Color? backgroundColor;
 
@@ -193,13 +198,13 @@ class _ExpressiveAlertDialogState extends State<ExpressiveAlertDialog> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           ExpressiveIconButton(
-            iconData: widget.dismissIcon,
+            icon: HugeIcon(icon: widget.dismissIcon),
             sizePreset: ExpressiveIconButtonSize.standard,
             onPressed: widget.onDismiss,
           ),
           const SizedBox(width: 12),
           ExpressiveIconButton(
-            iconData: widget.confirmIcon,
+            icon: HugeIcon(icon: widget.confirmIcon),
             sizePreset: ExpressiveIconButtonSize.standard,
             variant: ExpressiveVariant.filled,
             role: widget.confirmRole,
@@ -224,7 +229,7 @@ class _ExpressiveAlertDialogState extends State<ExpressiveAlertDialog> {
         ],
       ),
       ExpressiveDialogActionStyle.singleIcon => ExpressiveIconButton(
-        iconData: widget.confirmIcon,
+        icon: HugeIcon(icon: widget.confirmIcon),
         sizePreset: ExpressiveIconButtonSize.standard,
         variant: ExpressiveVariant.filled,
         role: widget.confirmRole,

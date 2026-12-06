@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:expressive_wear_os/expressive_wear_os_platform_interface.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_colors.dart';
+import 'package:expressive_wear_os/src/foundation/expressive_rotary_input.dart';
 import 'package:expressive_wear_os/src/messages.g.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -60,7 +61,9 @@ class ExpressiveScrollbar extends StatefulWidget {
     this.backgroundColor,
     this.strokeWidth = 6.0,
     this.marginRight = 0.0,
-    this.totalAngle = 30.0,
+    this.totalAngle = 50.0,
+    this.minThumbFraction = 0.30,
+    this.maxThumbFraction = 0.70,
     this.hideIndicator = false,
     this.onlyWhenCurrentRoute = true,
     this.indicatorGap,
@@ -68,6 +71,12 @@ class ExpressiveScrollbar extends StatefulWidget {
   }) : assert(
          totalAngle >= 10 && totalAngle <= 90,
          'totalAngle must be between 10 and 90 degrees',
+       ),
+       assert(
+         minThumbFraction > 0 &&
+             maxThumbFraction <= 1.0 &&
+             minThumbFraction <= maxThumbFraction,
+         'minThumbFraction/maxThumbFraction must be valid fractions in (0, 1]',
        ),
        assert(
          marginRight >= 0 && marginRight <= 50,
@@ -134,8 +143,18 @@ class ExpressiveScrollbar extends StatefulWidget {
   /// Right margin from the circular screen edge.
   final double marginRight;
 
-  /// Total angular span in degrees of the scroll track.
+  /// Total angular span in degrees of the scroll track. Defaults to `50°`
+  /// matching the official Wear OS Material 3 Expressive Figma
+  /// `Scroll-Indicator`.
   final double totalAngle;
+
+  /// Minimum thumb fraction of [totalAngle]. Defaults to `0.30` (`30% Min` in
+  /// Figma).
+  final double minThumbFraction;
+
+  /// Maximum thumb fraction of [totalAngle]. Defaults to `0.70` (`70% Max` in
+  /// Figma).
+  final double maxThumbFraction;
 
   /// Whether to hide the visual scroll indicator while keeping rotary input.
   final bool hideIndicator;
@@ -275,8 +294,7 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
       }
     });
 
-    _rotarySubscription = ExpressiveWearOsPlatform.instance.rotaryScrollEvents
-        .listen(_onRotaryEvent);
+    _rotarySubscription = ExpressiveRotaryInput.events.listen(_onRotaryEvent);
   }
 
   bool get _isRouteActive {
@@ -674,6 +692,8 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
                     strokeWidth: widget.strokeWidth,
                     marginRight: widget.marginRight,
                     totalAngle: widget.totalAngle,
+                    minThumbFraction: widget.minThumbFraction,
+                    maxThumbFraction: widget.maxThumbFraction,
                     indicatorGap: widget.indicatorGap,
                   ),
                 ),
@@ -695,6 +715,8 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
     required this.strokeWidth,
     required this.marginRight,
     required this.totalAngle,
+    required this.minThumbFraction,
+    required this.maxThumbFraction,
     required this.indicatorGap,
   });
 
@@ -706,6 +728,8 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
   final double strokeWidth;
   final double marginRight;
   final double totalAngle;
+  final double minThumbFraction;
+  final double maxThumbFraction;
   final double? indicatorGap;
 
   @override
@@ -738,8 +762,8 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
         sweepAngle * (viewportDimension / totalContentDimension);
 
     indicatorSweepAngle = indicatorSweepAngle.clamp(
-      sweepAngle * 0.15,
-      sweepAngle,
+      sweepAngle * minThumbFraction,
+      sweepAngle * maxThumbFraction,
     );
 
     final scrollRatio = maxScrollExtent > 0

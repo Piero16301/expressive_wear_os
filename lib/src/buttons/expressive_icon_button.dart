@@ -4,6 +4,33 @@ import 'package:expressive_wear_os/src/foundation/expressive_shapes.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Size presets for [ExpressiveIconButton] matching the official Wear OS
+/// Material 3 Expressive Figma Design Kit (`Icon-Button` / `Icon-ToggleButton`).
+enum ExpressiveIconButtonSize {
+  /// Extra-small icon button (32 dp visual diameter, 48 dp touch target).
+  extraSmall(32, 18),
+
+  /// Small icon button (48 dp diameter, 24 dp icon).
+  small(48, 24),
+
+  /// Standard/Default icon button (52 dp diameter, 26 dp icon).
+  standard(52, 26),
+
+  /// Large icon button (60 dp diameter, 30 dp icon).
+  large(60, 30),
+
+  /// Extra-large icon button (72 dp diameter, 36 dp icon).
+  extraLarge(72, 36);
+
+  new(this.diameter, this.iconSize);
+
+  /// Visual button diameter in logical pixels.
+  final double diameter;
+
+  /// Default icon size for this preset.
+  final double iconSize;
+}
+
 /// Shape presets for [ExpressiveIconButton].
 enum ExpressiveIconButtonShape {
   /// Fully rounded circle or stadium pill (adapts to aspect ratio).
@@ -31,7 +58,8 @@ class ExpressiveIconButton extends StatelessWidget {
     this.selected = false,
     this.enabled = true,
     this.size,
-    this.iconSize = 24,
+    this.sizePreset,
+    this.iconSize,
     this.backgroundColor,
     this.foregroundColor,
     this.borderSide,
@@ -77,12 +105,17 @@ class ExpressiveIconButton extends StatelessWidget {
   /// Whether the button is enabled.
   final bool enabled;
 
-  /// Optional explicit diameter/size. When omitted, adapts to parent
-  /// constraints (e.g. inside `ExpressiveButtonGroup`).
+  /// Optional explicit diameter/size. When omitted, uses [sizePreset] if
+  /// provided or adapts to parent constraints (e.g. inside
+  /// `ExpressiveButtonGroup`).
   final double? size;
 
-  /// Size of [iconData]. Defaults to `24`.
-  final double iconSize;
+  /// Optional Figma size preset (`extraSmall`, `small`, `standard`, `large`,
+  /// `extraLarge`). Ignored when [size] is explicitly set.
+  final ExpressiveIconButtonSize? sizePreset;
+
+  /// Size of [iconData]. Defaults to [sizePreset]'s icon size or `24`.
+  final double? iconSize;
 
   /// Overrides the resolved container color.
   final Color? backgroundColor;
@@ -129,11 +162,14 @@ class ExpressiveIconButton extends StatelessWidget {
         ? tokens.shapes.medium
         : tokens.shapes.small;
 
-    final resolvedWidth = size;
+    final resolvedDiameter = size ?? sizePreset?.diameter;
+    final resolvedIconSize = iconSize ?? sizePreset?.iconSize ?? 24;
+    final resolvedWidth = resolvedDiameter;
     final resolvedHeight =
-        shape == ExpressiveIconButtonShape.verticalPill && size != null
-        ? size! * 1.45
-        : size;
+        shape == ExpressiveIconButtonShape.verticalPill &&
+            resolvedDiameter != null
+        ? resolvedDiameter * 1.45
+        : resolvedDiameter;
 
     return ExpressiveInteractiveSurface(
       backgroundColor: backgroundColor ?? colors.container,
@@ -148,7 +184,7 @@ class ExpressiveIconButton extends StatelessWidget {
       semanticLabel: semanticLabel,
       width: resolvedWidth,
       height: resolvedHeight,
-      constraints: size == null
+      constraints: resolvedDiameter == null
           ? const BoxConstraints(minWidth: 44, minHeight: 44)
           : null,
       hapticFeedback: hapticFeedback,
@@ -156,7 +192,7 @@ class ExpressiveIconButton extends StatelessWidget {
         child: IconTheme.merge(
           data: IconThemeData(
             color: foregroundColor ?? colors.content,
-            size: iconSize,
+            size: resolvedIconSize,
           ),
           child: icon ?? Icon(iconData),
         ),

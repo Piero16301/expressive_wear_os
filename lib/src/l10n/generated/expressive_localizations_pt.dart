@@ -1,0 +1,149 @@
+// coverage:ignore-file
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'expressive_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Portuguese (`pt`).
+class ExpressiveLocalizationsPt extends ExpressiveLocalizations {
+  ExpressiveLocalizationsPt([String locale = 'pt']) : super(locale);
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Escuro';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get languageEnglish => 'Inglês';
+
+  @override
+  String get languageSpanish => 'Espanhol';
+
+  @override
+  String get languageItalian => 'Italiano';
+
+  @override
+  String get languageGerman => 'Alemão';
+
+  @override
+  String get languageFrench => 'Francês';
+
+  @override
+  String get languagePortuguese => 'Português';
+
+  @override
+  String get colorRed => 'Vermelho';
+
+  @override
+  String get colorPink => 'Rosa';
+
+  @override
+  String get colorPurple => 'Roxo';
+
+  @override
+  String get colorDeepPurple => 'Roxo escuro';
+
+  @override
+  String get colorIndigo => 'Índigo';
+
+  @override
+  String get colorBlue => 'Azul';
+
+  @override
+  String get colorLightBlue => 'Azul claro';
+
+  @override
+  String get colorCyan => 'Ciano';
+
+  @override
+  String get colorTeal => 'Azul-petróleo';
+
+  @override
+  String get colorGreen => 'Verde';
+
+  @override
+  String get colorLightGreen => 'Verde claro';
+
+  @override
+  String get colorLime => 'Lima';
+
+  @override
+  String get colorYellow => 'Amarelo';
+
+  @override
+  String get colorAmber => 'Âmbar';
+
+  @override
+  String get colorOrange => 'Laranja';
+
+  @override
+  String get colorDeepOrange => 'Laranja escuro';
+
+  @override
+  String get colorBrown => 'Marrom';
+
+  @override
+  String get colorGrey => 'Cinza';
+
+  @override
+  String get colorBlueGrey => 'Cinza azulado';
+
+  @override
+  String get timePickerHour => 'Hora';
+
+  @override
+  String get timePickerMinute => 'Minuto';
+
+  @override
+  String get timePickerSecond => 'Segundo';
+
+  @override
+  String get timePickerPeriod => 'AM / PM';
+
+  @override
+  String get timePickerAm => 'AM';
+
+  @override
+  String get timePickerPm => 'PM';
+
+  @override
+  String get datePickerDay => 'Dia';
+
+  @override
+  String get datePickerMonth => 'Mês';
+
+  @override
+  String get datePickerYear => 'Ano';
+
+  @override
+  String get stepperIncrease => 'Aumentar';
+
+  @override
+  String get stepperDecrease => 'Diminuir';
+
+  @override
+  String get dialogOk => 'OK';
+
+  @override
+  String get dialogCancel => 'Cancelar';
+
+  @override
+  String get dialogConfirm => 'Confirmar';
+
+  @override
+  String get dialogBarrierLabel => 'Diálogo';
+
+  @override
+  String get confirmationBarrierLabel => 'Confirmação';
+
+  @override
+  String get openOnPhone => 'Abrir no telefone';
+}

@@ -4,6 +4,27 @@ import 'package:expressive_wear_os/src/foundation/expressive_shapes.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Size presets for [ExpressiveTextButton] matching the official Wear OS
+/// Material 3 Expressive Figma Design Kit (`Text-Button` / `Text-ToggleButton`).
+enum ExpressiveTextButtonSize {
+  /// Small circular text button (48 dp).
+  small(48),
+
+  /// Default circular text button (52 dp).
+  standard(52),
+
+  /// Large circular text button (60 dp).
+  large(60),
+
+  /// Extra-large circular text button (72 dp).
+  extraLarge(72);
+
+  new(this.diameter);
+
+  /// Target diameter in logical pixels.
+  final double diameter;
+}
+
 /// Compact round or pill button displaying short text or numerals (e.g.
 /// `"05"`, `"1:00"`, `"45"`, `"32m"`), with an optional leading icon or
 /// caption.
@@ -20,6 +41,7 @@ class ExpressiveTextButton extends StatelessWidget {
     this.role = ExpressiveColorRole.primary,
     this.selected = false,
     this.enabled = true,
+    this.sizePreset,
     this.width,
     this.height,
     this.iconSize = 18,
@@ -70,6 +92,10 @@ class ExpressiveTextButton extends StatelessWidget {
 
   /// Whether the button is enabled.
   final bool enabled;
+
+  /// Optional Figma size preset (`small` 48, `standard` 52, `large` 60,
+  /// `extraLarge` 72). Ignored when [width] or [height] are explicitly set.
+  final ExpressiveTextButtonSize? sizePreset;
 
   /// Optional explicit width.
   final double? width;
@@ -186,6 +212,9 @@ class ExpressiveTextButton extends StatelessWidget {
       );
     }
 
+    final resolvedWidth = width ?? sizePreset?.diameter;
+    final resolvedHeight = height ?? sizePreset?.diameter;
+
     return ExpressiveInteractiveSurface(
       backgroundColor: backgroundColor ?? colors.container,
       foregroundColor: fg,
@@ -198,9 +227,9 @@ class ExpressiveTextButton extends StatelessWidget {
       enabled: enabled,
       selected: selected,
       semanticLabel: semanticLabel ?? label,
-      width: width,
-      height: height,
-      constraints: width == null && height == null
+      width: resolvedWidth,
+      height: resolvedHeight,
+      constraints: resolvedWidth == null && resolvedHeight == null
           ? const BoxConstraints(minWidth: 44, minHeight: 44)
           : null,
       padding: padding,

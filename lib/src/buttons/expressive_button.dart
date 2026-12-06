@@ -4,6 +4,32 @@ import 'package:expressive_wear_os/src/foundation/expressive_shapes.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Icon size presets matching the official Wear OS Figma `Button` component.
+enum ExpressiveButtonIconSize {
+  /// Default icon size (26 dp).
+  standard(26),
+
+  /// Large icon size (32 dp).
+  large(32),
+
+  /// Extra-large icon size (36 dp).
+  extraLarge(36);
+
+  new(this.size);
+
+  /// Icon diameter in logical pixels.
+  final double size;
+}
+
+/// Content alignment options for [ExpressiveButton].
+enum ExpressiveButtonAlignment {
+  /// Aligns icon and text to the start (left in LTR).
+  start,
+
+  /// Centers the label (when no leading icon is present, or centered layout).
+  center,
+}
+
 /// Full-width pill-shaped Wear OS button with an optional leading icon,
 /// primary [label], optional [secondaryLabel], and optional [trailing] widget
 /// (e.g. `"Cycle · 45 min • High"` or `"Home · 30 Waterloo Road..."`).
@@ -23,7 +49,9 @@ class ExpressiveButton extends StatelessWidget {
     this.enabled = true,
     this.height = 52,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-    this.iconSize = 22,
+    this.iconSize,
+    this.iconSizePreset = ExpressiveButtonIconSize.standard,
+    this.alignment,
     this.backgroundColor,
     this.foregroundColor,
     this.secondaryColor,
@@ -79,8 +107,17 @@ class ExpressiveButton extends StatelessWidget {
   /// Inner padding of the button.
   final EdgeInsetsGeometry padding;
 
-  /// Size of [iconData]. Defaults to `22`.
-  final double iconSize;
+  /// Explicit override for [iconData] size. When null, [iconSizePreset] is
+  /// used (default `26` dp matching Figma).
+  final double? iconSize;
+
+  /// Preset size for [iconData] (`26`, `32`, or `36` dp).
+  final ExpressiveButtonIconSize iconSizePreset;
+
+  /// Optional horizontal alignment of the text block. Defaults to
+  /// [ExpressiveButtonAlignment.start] when an icon is provided and
+  /// [ExpressiveButtonAlignment.center] otherwise.
+  final ExpressiveButtonAlignment? alignment;
 
   /// Overrides the resolved container color.
   final Color? backgroundColor;
@@ -128,6 +165,13 @@ class ExpressiveButton extends StatelessWidget {
     final subFg = secondaryColor ?? colors.secondaryContent;
     final hasIcon = icon != null || iconData != null;
     final hasSubtitle = secondaryLabel != null && secondaryLabel!.isNotEmpty;
+    final resolvedIconSize = iconSize ?? iconSizePreset.size;
+    final effectiveAlignment =
+        alignment ??
+        (hasIcon
+            ? ExpressiveButtonAlignment.start
+            : ExpressiveButtonAlignment.center);
+    final isCentered = effectiveAlignment == ExpressiveButtonAlignment.center;
 
     return ExpressiveInteractiveSurface(
       backgroundColor: bg,
@@ -148,7 +192,7 @@ class ExpressiveButton extends StatelessWidget {
         children: [
           if (hasIcon) ...[
             IconTheme.merge(
-              data: IconThemeData(color: colors.accent, size: iconSize),
+              data: IconThemeData(color: colors.accent, size: resolvedIconSize),
               child: icon ?? Icon(iconData),
             ),
             const SizedBox(width: 10),
@@ -156,15 +200,15 @@ class ExpressiveButton extends StatelessWidget {
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: hasIcon
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.center,
+              crossAxisAlignment: isCentered
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
                   maxLines: hasSubtitle ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: hasIcon ? TextAlign.start : TextAlign.center,
+                  textAlign: isCentered ? TextAlign.center : TextAlign.start,
                   style: (labelStyle ?? tokens.typography.labelMedium).copyWith(
                     color: fg,
                   ),
@@ -174,11 +218,9 @@ class ExpressiveButton extends StatelessWidget {
                     secondaryLabel!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    textAlign: hasIcon ? TextAlign.start : TextAlign.center,
-                    style:
-                        (secondaryLabelStyle ??
-                                tokens.typography.bodyExtraSmall)
-                            .copyWith(color: subFg),
+                    textAlign: isCentered ? TextAlign.center : TextAlign.start,
+                    style: (secondaryLabelStyle ?? tokens.typography.bodySmall)
+                        .copyWith(color: subFg),
                   ),
               ],
             ),

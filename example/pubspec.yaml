@@ -7,19 +7,20 @@ environment:
   flutter: ">=3.50.0"
 
 dependencies:
-  flutter:
-    sdk: flutter
-  material_ui: ^1.12.0
+  cupertino_icons: ^2.0.0
   expressive_wear_os:
     path: ../
-  cupertino_icons: ^2.0.0
+  flutter:
+    sdk: flutter
+  hugeicons: ^4.4.0
+  material_ui: ^1.12.0
 
 dev_dependencies:
-  integration_test:
-    sdk: flutter
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+  very_good_analysis: ^11.1.0
 
 flutter:
   uses-material-design: true

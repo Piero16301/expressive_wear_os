@@ -1,18 +1,37 @@
+import 'package:expressive_wear_os/src/cards/expressive_card.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_colors.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_interactive_surface.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Content card highlighting a headline [title] and optional [subtitle] /
-/// [time], either over a solid themed container or a [backgroundImage] with an
-/// automatic dark scrim (e.g. news headlines or featured media).
+/// Layout variants for [ExpressiveTitleCard] matching Figma `Title Card 1`,
+/// `Title Card 2`, and `Title Card 3`.
+enum ExpressiveTitleCardLayout {
+  /// Title Card 1: optional time on top, title, subtitle/body below.
+  standard,
+
+  /// Title Card 2: title + body, with timestamp anchored at the bottom.
+  timeAtBottom,
+
+  /// Title Card 3: title and timestamp inline on the first row, body below.
+  inlineTime,
+}
+
+/// Content card highlighting a headline [title] and optional [icon]/[iconData]
+/// (`Title Card + Icon`), [subtitle], [time], [backgroundImage], and embedded
+/// [mediaImages] (`Image`, `Gallery 1`, `Gallery 2`).
 class ExpressiveTitleCard extends StatelessWidget {
   /// Creates an expressive title card.
   const new({
     required this.title,
     this.subtitle,
     this.time,
+    this.icon,
+    this.iconData,
+    this.layout = ExpressiveTitleCardLayout.standard,
     this.backgroundImage,
+    this.mediaImages,
+    this.galleryLayout = ExpressiveCardGalleryLayout.single,
     this.role = ExpressiveColorRole.primary,
     this.variant = ExpressiveVariant.tonal,
     this.enabled = true,
@@ -30,7 +49,7 @@ class ExpressiveTitleCard extends StatelessWidget {
     this.subtitleStyle,
     this.timeStyle,
     this.titleMaxLines = 3,
-    this.subtitleMaxLines = 1,
+    this.subtitleMaxLines = 2,
     this.textAlign,
     this.radius,
     this.pressedRadius,
@@ -38,7 +57,10 @@ class ExpressiveTitleCard extends StatelessWidget {
     this.semanticLabel,
     this.hapticFeedback,
     super.key,
-  });
+  }) : assert(
+         icon == null || iconData == null,
+         'Provide either icon or iconData, not both.',
+       );
 
   /// Main headline text.
   final String title;
@@ -49,8 +71,24 @@ class ExpressiveTitleCard extends StatelessWidget {
   /// Optional timestamp label (e.g. `"2m"` or `"Now"`).
   final String? time;
 
+  /// Optional leading custom icon widget (`Title Card + Icon`).
+  final Widget? icon;
+
+  /// Optional leading icon data (`Title Card + Icon`).
+  final IconData? iconData;
+
+  /// Arrangement of [title], [subtitle], and [time].
+  final ExpressiveTitleCardLayout layout;
+
   /// Optional background image with a dark gradient scrim for legibility.
   final ImageProvider? backgroundImage;
+
+  /// Optional embedded images rendered below the text (`Image`, `Gallery 1`,
+  /// `Gallery 2`).
+  final List<ImageProvider>? mediaImages;
+
+  /// Layout used when [mediaImages] is provided.
+  final ExpressiveCardGalleryLayout galleryLayout;
 
   /// Color role resolved from the ambient [ColorScheme].
   final ExpressiveColorRole role;
@@ -150,6 +188,31 @@ class ExpressiveTitleCard extends StatelessWidget {
         : CrossAxisAlignment.start;
     final effectiveScrim = scrimColor ?? scheme.scrim;
 
+    final hasIcon = icon != null || iconData != null;
+    final hasTime = time != null && time!.isNotEmpty;
+    final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
+    final hasMedia = mediaImages != null && mediaImages!.isNotEmpty;
+
+    final timeWidget = hasTime
+        ? Text(
+            time!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: effectiveAlign,
+            style: (timeStyle ?? tokens.typography.bodySmall).copyWith(
+              color: subFg,
+            ),
+          )
+        : null;
+
+    final titleWidget = Text(
+      title,
+      maxLines: titleMaxLines,
+      overflow: TextOverflow.ellipsis,
+      textAlign: effectiveAlign,
+      style: (titleStyle ?? tokens.typography.titleMedium).copyWith(color: fg),
+    );
+
     final body = Padding(
       padding: padding,
       child: Column(
@@ -157,37 +220,58 @@ class ExpressiveTitleCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: crossAxis,
         children: [
-          if (time != null && time!.isNotEmpty) ...[
-            Text(
-              time!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: effectiveAlign,
-              style: (timeStyle ?? tokens.typography.bodyExtraSmall).copyWith(
-                color: subFg,
-              ),
+          if (hasIcon) ...[
+            Row(
+              children: [
+                IconTheme.merge(
+                  data: IconThemeData(
+                    color: hasImage ? fg : colors.accent,
+                    size: 18,
+                  ),
+                  child: icon ?? Icon(iconData),
+                ),
+                const Spacer(),
+                if (hasTime && layout == ExpressiveTitleCardLayout.standard)
+                  timeWidget!,
+              ],
             ),
+            const SizedBox(height: 6),
+          ] else if (hasTime &&
+              layout == ExpressiveTitleCardLayout.standard) ...[
+            timeWidget!,
             const SizedBox(height: 2),
           ],
-          Text(
-            title,
-            maxLines: titleMaxLines,
-            overflow: TextOverflow.ellipsis,
-            textAlign: effectiveAlign,
-            style: (titleStyle ?? tokens.typography.titleSmall).copyWith(
-              color: fg,
-            ),
-          ),
-          if (subtitle != null && subtitle!.isNotEmpty) ...[
+          if (layout == ExpressiveTitleCardLayout.inlineTime && hasTime)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(child: titleWidget),
+                const SizedBox(width: 6),
+                timeWidget!,
+              ],
+            )
+          else
+            titleWidget,
+          if (hasSubtitle) ...[
             const SizedBox(height: 4),
             Text(
               subtitle!,
               maxLines: subtitleMaxLines,
               overflow: TextOverflow.ellipsis,
               textAlign: effectiveAlign,
-              style: (subtitleStyle ?? tokens.typography.bodyExtraSmall)
-                  .copyWith(color: subFg),
+              style: (subtitleStyle ?? tokens.typography.bodySmall).copyWith(
+                color: subFg,
+              ),
             ),
+          ],
+          if (hasMedia) ...[
+            const SizedBox(height: 8),
+            ExpressiveCardMedia(images: mediaImages!, layout: galleryLayout),
+          ],
+          if (hasTime && layout == ExpressiveTitleCardLayout.timeAtBottom) ...[
+            const SizedBox(height: 6),
+            timeWidget!,
           ],
         ],
       ),

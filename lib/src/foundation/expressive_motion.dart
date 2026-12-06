@@ -29,6 +29,12 @@ class ExpressiveMotion {
        fastEffects = Springs.standardFastEffects,
        defaultEffects = Springs.standardDefaultEffects;
 
+  /// Default duration for fast spring transitions.
+  static const Duration fastDuration = Duration(milliseconds: 220);
+
+  /// Default duration for standard spring transitions.
+  static const Duration defaultDuration = Duration(milliseconds: 350);
+
   /// Spring for small elements, e.g. press feedback.
   final SpringDescription fastSpatial;
 

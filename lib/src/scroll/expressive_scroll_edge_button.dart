@@ -173,39 +173,42 @@ class _ExpressiveScrollEdgeButtonState
     final contentOpacity = ((scale - 0.45) / 0.30).clamp(0.0, 1.0);
     final isInteractive = _progress > 0.3;
 
-    return IgnorePointer(
-      ignoring: !isInteractive,
-      child: Transform.scale(
-        scale: scale,
-        alignment: Alignment.bottomCenter,
-        child: ExpressiveEdgeButton(
-          label: widget.label,
-          icon: widget.icon != null
-              ? Opacity(opacity: contentOpacity, child: widget.icon)
-              : null,
-          iconData: widget.icon == null ? widget.iconData : null,
-          onPressed: widget.onPressed,
-          onLongPress: widget.onLongPress,
-          variant: widget.variant,
-          role: widget.role,
-          size: widget.size,
-          width: widget.width,
-          enabled: widget.enabled,
-          backgroundColor: widget.backgroundColor,
-          foregroundColor:
-              (widget.foregroundColor ??
-                      ExpressiveColors.of(
-                        context,
-                        role: widget.role,
-                        variant: widget.variant,
-                        enabled: widget.enabled,
-                      ).content)
-                  .withValues(alpha: contentOpacity),
-          borderSide: widget.borderSide,
-          labelStyle: widget.labelStyle,
-          iconSize: widget.iconSize,
-          semanticLabel: widget.semanticLabel,
-          hapticFeedback: widget.hapticFeedback,
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: IgnorePointer(
+        ignoring: !isInteractive,
+        child: Transform.scale(
+          scale: scale,
+          alignment: Alignment.bottomCenter,
+          child: ExpressiveEdgeButton(
+            label: widget.label,
+            icon: widget.icon != null
+                ? Opacity(opacity: contentOpacity, child: widget.icon)
+                : null,
+            iconData: widget.icon == null ? widget.iconData : null,
+            onPressed: widget.onPressed,
+            onLongPress: widget.onLongPress,
+            variant: widget.variant,
+            role: widget.role,
+            size: widget.size,
+            width: widget.width,
+            enabled: widget.enabled,
+            backgroundColor: widget.backgroundColor,
+            foregroundColor:
+                (widget.foregroundColor ??
+                        ExpressiveColors.of(
+                          context,
+                          role: widget.role,
+                          variant: widget.variant,
+                          enabled: widget.enabled,
+                        ).content)
+                    .withValues(alpha: contentOpacity),
+            borderSide: widget.borderSide,
+            labelStyle: widget.labelStyle,
+            iconSize: widget.iconSize,
+            semanticLabel: widget.semanticLabel,
+            hapticFeedback: widget.hapticFeedback,
+          ),
         ),
       ),
     );

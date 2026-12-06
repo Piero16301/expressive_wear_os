@@ -7,19 +7,23 @@ import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Height presets for [ExpressiveEdgeButton].
+/// Height presets for [ExpressiveEdgeButton] matching the official Wear OS
+/// Material 3 Expressive Figma Design Kit (`Edge-Button`).
 enum ExpressiveEdgeButtonSize {
-  /// Compact edge button (36 dp).
-  extraSmall(36),
+  /// Compact edge button (46 dp, matching Figma `Small`).
+  extraSmall(46),
 
-  /// Standard edge button (46 dp, matching Figma's Default size).
+  /// Small edge button (46 dp, matching Figma `Small`).
   small(46),
 
-  /// Medium edge button (52 dp).
-  medium(52),
+  /// Standard edge button (56 dp, matching Figma `Default`).
+  medium(56),
 
-  /// Tall edge button (56 dp, matching Figma's Large size).
-  large(56);
+  /// Large edge button (70 dp, matching Figma `Large`).
+  large(70),
+
+  /// Extra-large edge button (96 dp, matching Figma `Extra-Large`).
+  extraLarge(96);
 
   new(this.height);
 

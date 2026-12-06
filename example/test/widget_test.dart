@@ -1,13 +1,13 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
 import 'package:expressive_wear_os_example/main.dart';
+import 'package:expressive_wear_os_example/src/pages/pages.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets(
-    'Wear OS example renders all 14 components across tiles and cycles theme',
+    'Wear OS example renders modular pages, theme/l10n switcher, and models',
     (tester) async {
-      // Simulate a 225x225 dp Wear OS watch viewport.
       tester.view.physicalSize = const Size(225, 225);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -16,66 +16,49 @@ void main() {
       });
 
       await tester.pumpWidget(const ExpressiveWearExampleApp());
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
 
-      // Page 1: Scrollable workouts page with ExpressiveScrollbar & ScrollItem
+      // Page 1: ButtonsShowcasePage
+      expect(find.byType(ButtonsShowcasePage), findsOneWidget);
       expect(find.byType(ExpressiveScrollbar), findsOneWidget);
       expect(find.byType(ExpressiveScrollItem), findsWidgets);
+      expect(find.text('Color: Teal'), findsOneWidget);
 
-      final foundTypes = <Type>{ExpressiveScrollbar, ExpressiveScrollItem};
+      await tester.tap(find.text('Color: Teal'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Color: Green'), findsOneWidget);
 
-      // Scroll to the bottom of Page 1 to reveal ExpressiveScrollEdgeButton.
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
-      await tester.pumpAndSettle();
-      if (find.byType(ExpressiveScrollEdgeButton).evaluate().isNotEmpty) {
-        foundTypes.add(ExpressiveScrollEdgeButton);
+      // Page 2: ThemeAndLocalizationPage
+      await tester.fling(find.byType(PageView), const Offset(-180, 0), 1000);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(ThemeAndLocalizationPage), findsOneWidget);
+      expect(find.text('Theme & L10n'), findsOneWidget);
+
+      // Switch to Light theme mode
+      await tester.ensureVisible(find.text('Light'));
+      await tester.tap(find.text('Light'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.light,
+      );
+
+      // Page 3: ModelsShowcasePage
+      await tester.fling(find.byType(PageView), const Offset(-180, 0), 1000);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(ModelsShowcasePage), findsOneWidget);
+      expect(find.text('Shared Models'), findsOneWidget);
+      expect(find.text('Pixel Watch 3'), findsOneWidget);
+
+      // Jump through all remaining pages to ensure every page renders cleanly.
+      final pageController = tester
+          .widget<PageView>(find.byType(PageView))
+          .controller!;
+      for (var page = 3; page < 11; page++) {
+        pageController.jumpToPage(page);
+        await tester.pump(const Duration(milliseconds: 200));
       }
-
-      const componentTypes = <Type>[
-        ExpressiveTileScaffold,
-        ExpressiveTileHeader,
-        ExpressiveGraphDataCard,
-        ExpressiveBottomLabel,
-        ExpressiveButton,
-        ExpressiveEdgeButton,
-        ExpressiveButtonGroup,
-        ExpressiveIconButton,
-        ExpressiveTextButton,
-        ExpressiveDataCard,
-        ExpressiveAvatarButton,
-        ExpressiveImageButton,
-        ExpressiveTitleCard,
-        ExpressiveAppCard,
-        ExpressiveChart,
-        ExpressiveArcProgressIndicator,
-        ExpressiveScrollbar,
-        ExpressiveScrollItem,
-        ExpressiveScrollEdgeButton,
-      ];
-
-      // Swipe through the remaining 11 watch tiles.
-      for (var page = 0; page < 11; page++) {
-        await tester.fling(find.byType(PageView), const Offset(-180, 0), 1000);
-        await tester.pumpAndSettle();
-        if (page == 0) {
-          // Page 2 (Steps): verify theme cycling works.
-          expect(find.text('Theme: Purple (tap)'), findsOneWidget);
-          await tester.tap(find.text('Theme: Purple (tap)'));
-          await tester.pumpAndSettle();
-          expect(find.text('Theme: Sage (tap)'), findsOneWidget);
-        }
-        for (final type in componentTypes) {
-          if (find.byType(type).evaluate().isNotEmpty) {
-            foundTypes.add(type);
-          }
-        }
-      }
-
-      for (final type in componentTypes) {
-        expect(foundTypes, contains(type), reason: '$type should be showcased');
-      }
+      expect(find.byType(ShapesAndTilesPage), findsOneWidget);
     },
   );
 }

@@ -1,15 +1,22 @@
 name: expressive_wear_os
-description: "A modern Flutter design system providing Material 3 Expressive components, spring motions, tactile feedback, and unified theme styles for WearOS"
+description: A modern Flutter design system providing Material 3 Expressive components, spring motions, tactile feedback, and unified theme styles for WearOS
 version: 0.0.1
-homepage:
+homepage: https://github.com/Piero16301/expressive_wear_os
+repository: https://github.com/Piero16301/expressive_wear_os
+issue_tracker: https://github.com/Piero16301/expressive_wear_os/issues
 
 environment:
   sdk: '>=3.14.0 <4.0.0'
   flutter: ">=3.50.0"
 
 dependencies:
+  equatable: ^3.0.0
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  hugeicons: ^4.4.0
+  intl: ^0.20.3
   material_ui: ^1.12.0
   meta: ^1.19.0
   plugin_platform_interface: ^2.1.8
@@ -22,8 +29,58 @@ dev_dependencies:
   very_good_analysis: ^11.1.0
 
 flutter:
+  generate: true
   plugin:
     platforms:
       android:
         package: com.pmorales.expressive_wear_os
         pluginClass: ExpressiveWearOsPlugin
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex-VariableFont.ttf
+    - family: Merriweather
+      fonts:
+        - asset: assets/fonts/Merriweather-VariableFont.ttf
+        - asset: assets/fonts/Merriweather-Italic-VariableFont.ttf
+          style: italic
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-VariableFont.ttf
+        - asset: assets/fonts/Montserrat-Italic-VariableFont.ttf
+          style: italic
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-VariableFont.ttf
+        - asset: assets/fonts/Nunito-Italic-VariableFont.ttf
+          style: italic
+    - family: OpenSans
+      fonts:
+        - asset: assets/fonts/OpenSans-VariableFont.ttf
+        - asset: assets/fonts/OpenSans-Italic-VariableFont.ttf
+          style: italic
+    - family: Orbitron
+      fonts:
+        - asset: assets/fonts/Orbitron-VariableFont.ttf
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-VariableFont.ttf
+        - asset: assets/fonts/PlayfairDisplay-Italic-VariableFont.ttf
+          style: italic
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-VariableFont.ttf
+        - asset: assets/fonts/Roboto-Italic-VariableFont.ttf
+          style: italic
+    - family: SourceCodePro
+      fonts:
+        - asset: assets/fonts/SourceCodePro-VariableFont.ttf
+        - asset: assets/fonts/SourceCodePro-Italic-VariableFont.ttf
+          style: italic
+
+topics:
+  - wear-os
+  - design-system
+  - material-3
+  - expressive
+  - haptics

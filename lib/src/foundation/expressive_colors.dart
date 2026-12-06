@@ -26,14 +26,79 @@ enum ExpressiveVariant {
   /// High emphasis: the role color as container, e.g. `primary`.
   filled,
 
-  /// Medium emphasis: the role container color, e.g. `primaryContainer`.
+  /// High-medium emphasis (Figma `Filled Variant` / `Variant (Highlighted)`):
+  /// the role container color, e.g. `primaryContainer`.
+  filledVariant,
+
+  /// Medium emphasis (Figma `Tonal`): `surfaceContainer` with role-colored
+  /// accents and `onSurface` content.
   tonal,
 
-  /// Low emphasis: a neutral `surfaceContainer` with role-colored accents.
+  /// Low emphasis: `surfaceContainerLow` with role-colored accents.
   surface,
 
-  /// Lowest emphasis: transparent container with an outline.
+  /// Outlined emphasis (Figma `Outline`): transparent container with an
+  /// `outline` border.
   outlined,
+
+  /// Lowest emphasis (Figma `Child (No background)`): transparent container
+  /// without border.
+  child,
+}
+
+/// Wear OS Material 3 Expressive extended color tokens (dim and semantic roles)
+/// not present in Flutter's standard [ColorScheme].
+@immutable
+class ExpressiveWearColorTokens {
+  const new({
+    this.primaryDim = const Color(0xFFD0BCFF),
+    this.secondaryDim = const Color(0xFFBAC3FF),
+    this.tertiaryDim = const Color(0xFFFFB77A),
+    this.errorDim = const Color(0xFFEC928E),
+    this.semanticGreen = const Color(0xFF93E5C3),
+    this.onSemanticGreen = const Color(0xFF003828),
+    this.semanticYellow = const Color(0xFFFEE170),
+    this.onSemanticYellow = const Color(0xFF3A3000),
+  });
+
+  /// Derives dim tokens from an active [ColorScheme] while preserving the
+  /// official M3 Wear OS semantic status colors.
+  factory fromScheme(ColorScheme scheme) {
+    return ExpressiveWearColorTokens(
+      primaryDim: Color.lerp(scheme.primary, scheme.primaryContainer, 0.28)!,
+      secondaryDim: Color.lerp(
+        scheme.secondary,
+        scheme.secondaryContainer,
+        0.28,
+      )!,
+      tertiaryDim: Color.lerp(scheme.tertiary, scheme.tertiaryContainer, 0.28)!,
+      errorDim: Color.lerp(scheme.error, scheme.errorContainer, 0.22)!,
+    );
+  }
+
+  /// Dimmed primary role (`primary-dim`).
+  final Color primaryDim;
+
+  /// Dimmed secondary role (`secondary-dim`).
+  final Color secondaryDim;
+
+  /// Dimmed tertiary role (`tertiary-dim`).
+  final Color tertiaryDim;
+
+  /// Dimmed error role (`error-dim`).
+  final Color errorDim;
+
+  /// Semantic green container (`semantic/green G85`).
+  final Color semanticGreen;
+
+  /// Foreground on [semanticGreen] (`semantic/on-green G20`).
+  final Color onSemanticGreen;
+
+  /// Semantic yellow container (`semantic/yellow Y90`).
+  final Color semanticYellow;
+
+  /// Foreground on [semanticYellow] (`semantic/on-yellow Y20`).
+  final Color onSemanticYellow;
 }
 
 /// Colors resolved from the ambient [ColorScheme] for a component.
@@ -65,25 +130,30 @@ class ExpressiveColors {
     bool selected = false,
   }) {
     if (!enabled) {
+      final isTransparent =
+          variant == ExpressiveVariant.outlined ||
+          variant == ExpressiveVariant.child;
       return ExpressiveColors(
-        container: variant == ExpressiveVariant.outlined
+        container: isTransparent
             ? Colors.transparent
             : scheme.onSurface.withValues(alpha: 0.12),
         content: scheme.onSurface.withValues(alpha: 0.38),
         secondaryContent: scheme.onSurface.withValues(alpha: 0.38),
         accent: scheme.onSurface.withValues(alpha: 0.38),
         border: variant == ExpressiveVariant.outlined
-            ? BorderSide(color: scheme.onSurface.withValues(alpha: 0.12))
+            ? BorderSide(color: scheme.onSurface.withValues(alpha: 0.20))
             : null,
       );
     }
 
     final effectiveVariant = selected
         ? switch (variant) {
-            ExpressiveVariant.filled => ExpressiveVariant.tonal,
+            ExpressiveVariant.filled => ExpressiveVariant.filledVariant,
+            ExpressiveVariant.filledVariant => ExpressiveVariant.filled,
             ExpressiveVariant.tonal => ExpressiveVariant.filled,
-            ExpressiveVariant.surface => ExpressiveVariant.tonal,
-            ExpressiveVariant.outlined => ExpressiveVariant.tonal,
+            ExpressiveVariant.surface => ExpressiveVariant.filledVariant,
+            ExpressiveVariant.outlined => ExpressiveVariant.filledVariant,
+            ExpressiveVariant.child => ExpressiveVariant.filledVariant,
           }
         : variant;
 
@@ -96,14 +166,20 @@ class ExpressiveColors {
         secondaryContent: palette.onMain.withValues(alpha: 0.8),
         accent: palette.onMain,
       ),
-      ExpressiveVariant.tonal => ExpressiveColors(
+      ExpressiveVariant.filledVariant => ExpressiveColors(
         container: palette.container,
         content: palette.onContainer,
         secondaryContent: palette.onContainer.withValues(alpha: 0.8),
         accent: palette.onContainer,
       ),
-      ExpressiveVariant.surface => ExpressiveColors(
+      ExpressiveVariant.tonal => ExpressiveColors(
         container: scheme.surfaceContainer,
+        content: scheme.onSurface,
+        secondaryContent: scheme.onSurfaceVariant,
+        accent: palette.main,
+      ),
+      ExpressiveVariant.surface => ExpressiveColors(
+        container: scheme.surfaceContainerLow,
         content: scheme.onSurface,
         secondaryContent: scheme.onSurfaceVariant,
         accent: palette.main,
@@ -113,7 +189,13 @@ class ExpressiveColors {
         content: scheme.onSurface,
         secondaryContent: scheme.onSurfaceVariant,
         accent: palette.main,
-        border: BorderSide(color: scheme.outlineVariant),
+        border: BorderSide(color: scheme.outline),
+      ),
+      ExpressiveVariant.child => ExpressiveColors(
+        container: Colors.transparent,
+        content: scheme.onSurface,
+        secondaryContent: scheme.onSurfaceVariant,
+        accent: palette.main,
       ),
     };
   }
@@ -133,6 +215,49 @@ class ExpressiveColors {
       enabled: enabled,
       selected: selected,
     );
+  }
+
+  /// Default base seed color for dynamic themes.
+  static const Color defaultColor = Colors.teal;
+
+  /// Available seed colors with their standardized persistence keys.
+  static const Map<String, Color> palette = <String, Color>{
+    'RED': Colors.red,
+    'PINK': Colors.pink,
+    'PURPLE': Colors.purple,
+    'DEEP_PURPLE': Colors.deepPurple,
+    'INDIGO': Colors.indigo,
+    'BLUE': Colors.blue,
+    'LIGHT_BLUE': Colors.lightBlue,
+    'CYAN': Colors.cyan,
+    'TEAL': Colors.teal,
+    'GREEN': Colors.green,
+    'LIGHT_GREEN': Colors.lightGreen,
+    'LIME': Colors.lime,
+    'YELLOW': Colors.yellow,
+    'AMBER': Colors.amber,
+    'ORANGE': Colors.orange,
+    'DEEP_ORANGE': Colors.deepOrange,
+    'BROWN': Colors.brown,
+    'GREY': Colors.grey,
+    'BLUE_GREY': Colors.blueGrey,
+  };
+
+  /// Returns the palette [Color] matching [key] (e.g. `'GREEN'`, `'RED'`), or
+  /// [defaultColor] when null or unknown.
+  static Color fromKey(String? key) {
+    if (key == null) return defaultColor;
+    return palette[key.toUpperCase()] ?? defaultColor;
+  }
+
+  /// Returns the standardized palette key associated with [color].
+  static String toKey(Color color) {
+    for (final entry in palette.entries) {
+      if (entry.value.toARGB32() == color.toARGB32()) {
+        return entry.key;
+      }
+    }
+    return 'GREEN';
   }
 
   /// The background color of the component.

@@ -85,10 +85,7 @@ class _ExpressiveScrollItemState extends State<ExpressiveScrollItem> {
           }
         }
 
-        return Align(
-          heightFactor: scale,
-          child: Transform.scale(scale: scale, child: child),
-        );
+        return Transform.scale(scale: scale, child: child);
       },
       child: widget.child,
     );

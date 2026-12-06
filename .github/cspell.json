@@ -18,5 +18,23 @@
         }
     ],
     "useGitignore": true,
-    "words": []
+    "words": [
+        "hugeicons",
+        "Orbitron",
+        "orbitron",
+        "Playfair",
+        "playfair",
+        "Nunito",
+        "nunito",
+        "Merriweather",
+        "merriweather",
+        "pressable",
+        "glanceable",
+        "LTRB",
+        "Favourite",
+        "Cupertino",
+        "Italiano",
+        "Turquesa",
+        "wearos"
+    ]
 }

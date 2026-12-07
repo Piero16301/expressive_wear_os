@@ -24,7 +24,7 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.0.1
+  expressive_wear_os: ^0.0.2
   hugeicons: ^4.4.0
 ```
 
@@ -44,7 +44,9 @@ dependencies:
 ## 2. Wear OS Foundation: Rotary Crown, Haptics & Breakpoints
 
 ### 2.1 Native Rotary Input & Haptics (`ExpressiveRotaryInput` & `ExpressiveRotaryListener`)
-`ExpressiveScrollbar`, `ExpressiveSlider`, `ExpressiveStepper`, `ExpressivePicker`, `ExpressiveTimePicker`, `ExpressiveDatePicker`, and `ExpressiveMediaPlayer` subscribe to the Wear OS rotary crown automatically.
+`ExpressiveScrollbar`, `ExpressiveSlider`, `ExpressiveStepper`, `ExpressivePicker`, `ExpressiveTimePicker`, `ExpressiveDatePicker`, and `ExpressiveMediaPlayer` subscribe to the Wear OS rotary crown when active/enabled. `ExpressivePageIndicator` also supports optional rotary pagination via `controller` + `enableRotary: true` (default `false`).
+
+> **ROTARY CROWN RULE FOR PAGINATION**: When using `ExpressivePageIndicator` with `enableRotary: true`, do **not** place `ExpressiveScrollbar`, `ExpressiveSlider`, `ExpressiveStepper`, or `ExpressiveMediaPlayer` (with rotary volume) inside its child pages—otherwise both the page indicator and the inner widget will compete for the same rotary crown events. Keep `enableRotary: false` (default) whenever inner pages have rotary-controlled widgets.
 
 For custom rotary widgets, use `ExpressiveRotaryListener` and `ExpressiveRotaryInput`:
 
@@ -183,7 +185,7 @@ final deviceInfo = AppDeviceInfo(
 
 final packageInfo = AppPackageInfo(
   appName: 'Expressive Wear',
-  version: '0.0.1',
+  version: '0.0.2',
   buildNumber: '1',
   updateTime: DateTime.now(),
 );
@@ -504,8 +506,15 @@ ExpressiveLinearProgressIndicator(
 ExpressivePageIndicator(
   pageCount: 5,
   currentPage: currentPage,
+  // Optional rotary crown pagination (keep enableRotary: false if child pages
+  // contain ExpressiveScrollbar, ExpressiveSlider, ExpressiveStepper, or
+  // ExpressiveMediaPlayer to avoid competing for rotary events):
+  // controller: pageController,
+  // enableRotary: true,
 )
 ```
+
+> **Note**: Only enable `enableRotary: true` on `ExpressivePageIndicator` when child pages are non-rotary (e.g., static Wear OS Tiles or cards without `ExpressiveScrollbar`, `ExpressiveSlider`, `ExpressiveStepper`, or `ExpressiveMediaPlayer`).
 
 #### • `ExpressiveMediaPlayer`
 ```dart

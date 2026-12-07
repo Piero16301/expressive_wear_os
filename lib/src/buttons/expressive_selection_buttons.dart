@@ -155,11 +155,7 @@ class _SelectionButtonShell extends StatelessWidget {
   }
 }
 
-/// Wear OS toggle button with a trailing [ExpressiveSwitch]
-/// (`Toggle+Selection-Buttons` — `Type=Switch` in Figma).
-///
-/// Provide [onSplitTap] to enable the official 2-tap-target split layout.
-class ExpressiveSwitchButton extends StatelessWidget {
+abstract class _ToggleSelectionButton extends StatelessWidget {
   const new({
     required this.label,
     required this.checked,
@@ -189,6 +185,8 @@ class ExpressiveSwitchButton extends StatelessWidget {
   final String? semanticLabel;
   final bool? hapticFeedback;
 
+  Widget _buildControl();
+
   @override
   Widget build(BuildContext context) {
     return _SelectionButtonShell(
@@ -206,63 +204,59 @@ class ExpressiveSwitchButton extends StatelessWidget {
       height: height,
       semanticLabel: semanticLabel,
       hapticFeedback: hapticFeedback,
-      control: ExpressiveSwitch(checked: checked, enabled: enabled),
+      control: _buildControl(),
     );
   }
 }
 
-/// Wear OS selection button with a trailing [ExpressiveCheckbox]
-/// (`Toggle+Selection-Buttons` — `Type=Checkbox` in Figma).
-class ExpressiveCheckboxButton extends StatelessWidget {
+/// Wear OS toggle button with a trailing [ExpressiveSwitch]
+/// (`Toggle+Selection-Buttons` — `Type=Switch` in Figma).
+///
+/// Provide [onSplitTap] to enable the official 2-tap-target split layout.
+class ExpressiveSwitchButton extends _ToggleSelectionButton {
   const new({
-    required this.label,
-    required this.checked,
-    required this.onCheckedChange,
-    this.secondaryLabel,
-    this.icon,
-    this.iconData,
-    this.onSplitTap,
-    this.enabled = true,
-    this.role = ExpressiveColorRole.primary,
-    this.height = 52,
-    this.semanticLabel,
-    this.hapticFeedback,
+    required super.label,
+    required super.checked,
+    required super.onCheckedChange,
+    super.secondaryLabel,
+    super.icon,
+    super.iconData,
+    super.onSplitTap,
+    super.enabled,
+    super.role,
+    super.height,
+    super.semanticLabel,
+    super.hapticFeedback,
     super.key,
   });
 
-  final String label;
-  final String? secondaryLabel;
-  final Widget? icon;
-  final IconData? iconData;
-  final bool checked;
-  final ValueChanged<bool>? onCheckedChange;
-  final VoidCallback? onSplitTap;
-  final bool enabled;
-  final ExpressiveColorRole role;
-  final double height;
-  final String? semanticLabel;
-  final bool? hapticFeedback;
+  @override
+  Widget _buildControl() =>
+      ExpressiveSwitch(checked: checked, enabled: enabled);
+}
+
+/// Wear OS selection button with a trailing [ExpressiveCheckbox]
+/// (`Toggle+Selection-Buttons` — `Type=Checkbox` in Figma).
+class ExpressiveCheckboxButton extends _ToggleSelectionButton {
+  const new({
+    required super.label,
+    required super.checked,
+    required super.onCheckedChange,
+    super.secondaryLabel,
+    super.icon,
+    super.iconData,
+    super.onSplitTap,
+    super.enabled,
+    super.role,
+    super.height,
+    super.semanticLabel,
+    super.hapticFeedback,
+    super.key,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    return _SelectionButtonShell(
-      label: label,
-      secondaryLabel: secondaryLabel,
-      icon: icon,
-      iconData: iconData,
-      selected: checked,
-      onToggle: enabled && onCheckedChange != null
-          ? () => onCheckedChange!(!checked)
-          : null,
-      onSplitTap: onSplitTap,
-      enabled: enabled,
-      role: role,
-      height: height,
-      semanticLabel: semanticLabel,
-      hapticFeedback: hapticFeedback,
-      control: ExpressiveCheckbox(checked: checked, enabled: enabled),
-    );
-  }
+  Widget _buildControl() =>
+      ExpressiveCheckbox(checked: checked, enabled: enabled);
 }
 
 /// Wear OS selection button with a trailing [ExpressiveRadio]

@@ -1,3 +1,19 @@
+## 0.0.2
+
+* **`ExpressivePageIndicator` Optional Rotary Crown Support**:
+  * Added optional `controller` (`PageController?`), `onPageChanged` (`ValueChanged<int>?`), `enableRotary` (`bool`, default `false`), `invertRotary` (`bool`, default `false`), `focusNode`, and `rotaryStepThreshold` (`double`, default `28.0`) to `ExpressivePageIndicator`.
+  * Integrated `ExpressiveRotaryListener` and `ExpressiveRotaryInput.performHaptic` (`tick` on page change, `limit` at page bounds) while keeping `enableRotary: false` by default so inner `ExpressiveScrollbar`, `ExpressiveSlider`, `ExpressiveStepper`, and `ExpressiveMediaPlayer` widgets don't compete for rotary events.
+  * Added widget tests in `test/src/indicators/indicators_test.dart` covering disabled default, rotary navigation, `tick`/`limit` haptics, and `invertRotary`.
+* **Code Quality & CI Refinements**:
+  * Deduplicated shared implementation in `ExpressiveSwitchButton`/`ExpressiveCheckboxButton` (`_ToggleSelectionButton`), `ExpressiveBodyText`/`ExpressiveCaptionText` (`_ExpressiveParagraphText`), and `ExpressiveChart.line` to resolve CodeFactor duplication checks.
+  * Removed template `// TODO:` markers from `example/android/app/build.gradle.kts`.
+  * Replaced the archived `VeryGoodOpenSource/very_good_coverage@v3` action in `.github/workflows/deploy.yaml` with an inline `lcov.info` coverage threshold check.
+  * Updated `.github/cspell.json` dictionary words so `cspell` passes with **0** issues across all Markdown files.
+* **Documentation & AI Agent Skill**:
+  * Updated [`README.md`](README.md) with 10 Wear OS visual showcases (`screenshots/`) and `ExpressiveMediaPlayer` AOD footer examples.
+  * Updated [`SKILL.md`](SKILL.md) (and the global skill) with the explicit `ROTARY CROWN RULE FOR PAGINATION` guidance and `^0.0.2` setup examples.
+  * Verified with **0** `flutter analyze` issues and **99.56%** test line coverage (`4779/4800` lines across 108 tests).
+
 ## 0.0.1
 
 * **Initial release of `expressive_wear_os`** — A Material 3 Expressive design system and native Wear OS plugin for Flutter.
@@ -19,7 +35,7 @@
   * Added `ExpressiveScrollbar` (curved Wear OS scrollbar with rotary inertia and haptics), `ExpressiveScrollItem`, and `ExpressiveScrollEdgeButton`.
   * Added `ExpressiveSlider`, `ExpressiveStepper`, `ExpressiveSwipeToReveal`, `ExpressivePicker`, `ExpressiveTimePicker` (12h, 24h, `.timer()`), and `ExpressiveDatePicker`.
 * **Indicators, Charts, Media & Curved Text**:
-  * Added `ExpressiveArcProgressIndicator` (inline and `.fullScreen()`, segmented and overflow support), `ExpressiveLinearProgressIndicator`, `ExpressiveLevelIndicator`, `ExpressivePageIndicator`, and `ExpressiveChart`.
+  * Added `ExpressiveArcProgressIndicator` (inline and `.fullScreen()`, segmented and overflow support), `ExpressiveLinearProgressIndicator`, `ExpressiveLevelIndicator`, `ExpressivePageIndicator` (with optional `controller` + `enableRotary` crown pagination, disabled by default), and `ExpressiveChart`.
   * Added `ExpressiveMediaPlayer` (scalloped play/pause morphing, album artwork, rotary crown volume control, and Ambient/AOD outline mode).
   * Added `ExpressiveTimeText`, `ExpressiveCurvedText`, `ExpressiveListHeader`, `ExpressiveListSubHeader`, `ExpressiveBodyText`, and `ExpressiveCaptionText`.
 * **Dialogs & Overlays**:

@@ -123,8 +123,7 @@ class ExpressiveListSubHeader extends StatelessWidget {
   }
 }
 
-/// Standard Wear OS body paragraph text (`Text-Body` in Figma).
-class ExpressiveBodyText extends StatelessWidget {
+abstract class _ExpressiveParagraphText extends StatelessWidget {
   const new(
     this.text, {
     this.textAlign = TextAlign.start,
@@ -142,6 +141,9 @@ class ExpressiveBodyText extends StatelessWidget {
   final int? maxLines;
   final EdgeInsetsGeometry padding;
 
+  TextStyle _defaultStyle(ExpressiveWearTheme tokens);
+  Color _defaultColor(ColorScheme scheme);
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -155,8 +157,8 @@ class ExpressiveBodyText extends StatelessWidget {
           maxLines: maxLines,
           overflow: maxLines != null ? TextOverflow.ellipsis : null,
           textAlign: textAlign,
-          style: (style ?? tokens.typography.bodyMedium).copyWith(
-            color: color ?? scheme.onSurface,
+          style: (style ?? _defaultStyle(tokens)).copyWith(
+            color: color ?? _defaultColor(scheme),
           ),
         ),
       ),
@@ -164,43 +166,42 @@ class ExpressiveBodyText extends StatelessWidget {
   }
 }
 
-/// Secondary caption text (`Text-Caption` in Figma).
-class ExpressiveCaptionText extends StatelessWidget {
+/// Standard Wear OS body paragraph text (`Text-Body` in Figma).
+class ExpressiveBodyText extends _ExpressiveParagraphText {
   const new(
-    this.text, {
-    this.textAlign = TextAlign.start,
-    this.color,
-    this.style,
-    this.maxLines,
-    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+    super.text, {
+    super.textAlign,
+    super.color,
+    super.style,
+    super.maxLines,
+    super.padding,
     super.key,
   });
 
-  final String text;
-  final TextAlign textAlign;
-  final Color? color;
-  final TextStyle? style;
-  final int? maxLines;
-  final EdgeInsetsGeometry padding;
+  @override
+  TextStyle _defaultStyle(ExpressiveWearTheme tokens) =>
+      tokens.typography.bodyMedium;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final tokens = ExpressiveWearTheme.of(context);
-    return Padding(
-      padding: padding,
-      child: SizedBox(
-        width: double.infinity,
-        child: Text(
-          text,
-          maxLines: maxLines,
-          overflow: maxLines != null ? TextOverflow.ellipsis : null,
-          textAlign: textAlign,
-          style: (style ?? tokens.typography.bodySmall).copyWith(
-            color: color ?? scheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
+  Color _defaultColor(ColorScheme scheme) => scheme.onSurface;
+}
+
+/// Secondary caption text (`Text-Caption` in Figma).
+class ExpressiveCaptionText extends _ExpressiveParagraphText {
+  const new(
+    super.text, {
+    super.textAlign,
+    super.color,
+    super.style,
+    super.maxLines,
+    super.padding,
+    super.key,
+  });
+
+  @override
+  TextStyle _defaultStyle(ExpressiveWearTheme tokens) =>
+      tokens.typography.bodySmall;
+
+  @override
+  Color _defaultColor(ColorScheme scheme) => scheme.onSurfaceVariant;
 }

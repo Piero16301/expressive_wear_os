@@ -22,7 +22,7 @@ A modern Flutter plugin and design system implementing **Material 3 Expressive**
 - 🔤 **Curated Variable Fonts**: 9 bundled typography presets via `ExpressiveFonts` (Google Sans Flex, Merriweather, Montserrat, Nunito, Open Sans, Orbitron, Playfair Display, Roboto, Source Code Pro) with zero network requests.
 - 🌍 **Built-in Localization**: Out-of-the-box `ExpressiveLocalizations` across 6 languages (`en`, `es`, `it`, `de`, `fr`, `pt`) covering theme modes, 19 colors, languages, and Wear OS component strings (pickers, dialogs, overlays, media player).
 - 🎨 **Dynamic Light, Dark & System Themes**: `ExpressiveTheme.light()`, `ExpressiveTheme.dark()`, `ExpressiveTheme.defaultTheme` (`ThemeMode.system`), 19-color `ExpressiveColors` palette, and `ExpressiveWearTheme` extension tokens.
-- 🛡️ **99.83% Test Coverage**: Production-ready, null-safe codebase verified with **99.83%** line coverage (`4653/4661` lines across 106 tests, 51/57 files at 100%).
+- 🛡️ **99.56% Test Coverage**: Production-ready, null-safe codebase verified with **99.56%** line coverage (`4779/4800` lines across 108 tests).
 - 🤖 **AI Agent Ready**: Includes a bundled [`SKILL.md`](SKILL.md) skill guide for any AI coding assistant (Antigravity, Cursor, Windsurf, Claude Code, GitHub Copilot) to implement Wear OS screens or migrate existing Flutter widgets to `expressive_wear_os`.
 
 ---
@@ -33,7 +33,7 @@ Add `expressive_wear_os` and `hugeicons` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  expressive_wear_os: ^0.0.1
+  expressive_wear_os: ^0.0.2
   hugeicons: ^4.4.0
 ```
 
@@ -416,7 +416,7 @@ ExpressiveLinearProgressIndicator(
 ```
 
 #### • ExpressiveLevelIndicator, ExpressivePageIndicator & ExpressiveChart
-Curved edge level indicators, vertical/horizontal page dot indicators, and Wear OS bar/line charts (`ExpressiveChart`).
+Curved edge level indicators, vertical/horizontal page dot indicators (`ExpressivePageIndicator`, with optional `controller` + `enableRotary` crown pagination disabled by default), and Wear OS bar/line charts (`ExpressiveChart`).
 
 #### • ExpressiveMediaPlayer
 Complete Wear OS media controller featuring scalloped play/pause morphing, album artwork scrim, rotary crown volume control, footer actions, and Ambient (AOD) outline mode:
@@ -621,7 +621,7 @@ Encapsulates runtime application package metadata with UTC ISO 8601 timestamps:
 ```dart
 final packageInfo = AppPackageInfo(
   appName: 'My Wear App',
-  version: '0.0.1',
+  version: '0.0.2',
   buildNumber: '1',
   updateTime: DateTime.now(),
 );

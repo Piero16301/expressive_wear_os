@@ -63,6 +63,10 @@ class ExpressiveChart extends StatelessWidget {
   /// Creates a line chart.
   const new line({
     required this.entries,
+    this.height = 96,
+    this.padding = const EdgeInsets.fromLTRB(12, 10, 12, 8),
+    this.radius,
+    this.animate = true,
     this.maxValue,
     this.yAxisLabels,
     this.showYAxisLabels,
@@ -76,10 +80,6 @@ class ExpressiveChart extends StatelessWidget {
     this.mutedColor,
     this.gridColor,
     this.labelColor,
-    this.height = 96,
-    this.padding = const EdgeInsets.fromLTRB(12, 10, 12, 8),
-    this.radius,
-    this.animate = true,
     this.semanticLabel,
     super.key,
   }) : type = ExpressiveChartType.line;

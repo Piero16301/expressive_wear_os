@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:expressive_wear_os/src/foundation/expressive_motion.dart';
+import 'package:expressive_wear_os/src/foundation/expressive_rotary_input.dart';
+import 'package:expressive_wear_os/src/messages.g.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Placement of [ExpressivePageIndicator] matching Figma `Page-Indicator`
@@ -24,6 +27,8 @@ class ExpressivePageIndicator extends StatefulWidget {
   const new({
     required this.pageCount,
     required this.currentPage,
+    this.controller,
+    this.onPageChanged,
     this.position = ExpressivePageIndicatorPosition.horizontalBottom,
     this.selectedColor,
     this.unselectedColor,
@@ -35,14 +40,28 @@ class ExpressivePageIndicator extends StatefulWidget {
     this.autoHide = true,
     this.hideDelay = const Duration(milliseconds: 1500),
     this.fadeDuration = const Duration(milliseconds: 300),
+    this.enableRotary = false,
+    this.invertRotary = false,
+    this.focusNode,
+    this.rotaryStepThreshold = 28.0,
     super.key,
-  }) : assert(pageCount >= 1, 'pageCount must be >= 1');
+  }) : assert(pageCount >= 1, 'pageCount must be >= 1'),
+       assert(
+         rotaryStepThreshold > 0,
+         'rotaryStepThreshold must be greater than 0',
+       );
 
   final int pageCount;
 
   /// Current active page index (fractional values supported for smooth
   /// `PageController` transitions).
   final double currentPage;
+
+  /// Optional [PageController] animated when [enableRotary] is `true`.
+  final PageController? controller;
+
+  /// Optional callback invoked when the page changes via rotary crown input.
+  final ValueChanged<int>? onPageChanged;
   final ExpressivePageIndicatorPosition position;
 
   /// Color of the active page dot. Defaults to `Colors.white`
@@ -81,6 +100,21 @@ class ExpressivePageIndicator extends StatefulWidget {
 
   /// Duration of the fade-in / fade-out opacity transition.
   final Duration fadeDuration;
+
+  /// Enables Wear OS rotary crown page navigation. Defaults to `false` so
+  /// pages containing `ExpressiveScrollbar`, `ExpressiveSlider`,
+  /// `ExpressiveStepper`, or `ExpressiveMediaPlayer` don't compete for rotary
+  /// events.
+  final bool enableRotary;
+
+  /// When true, reverses the rotary crown page direction.
+  final bool invertRotary;
+
+  /// Optional focus node scoping rotary input to when focused.
+  final FocusNode? focusNode;
+
+  /// Accumulated rotary delta required to advance or rewind one page.
+  final double rotaryStepThreshold;
 
   @override
   State<ExpressivePageIndicator> createState() =>
@@ -140,6 +174,36 @@ class _ExpressivePageIndicatorState extends State<ExpressivePageIndicator> {
     });
   }
 
+  void _handleRotaryStep(int step) {
+    final delta = widget.invertRotary ? -step : step;
+    final controller = widget.controller;
+    final current = (controller != null && controller.hasClients)
+        ? (controller.page ?? widget.currentPage).round()
+        : widget.currentPage.round();
+    final next = (current + delta).clamp(0, widget.pageCount - 1);
+
+    if (next == current) {
+      unawaited(
+        ExpressiveRotaryInput.performHaptic(
+          context,
+          type: ExpressiveRotaryHapticType.limit,
+        ),
+      );
+      return;
+    }
+
+    unawaited(ExpressiveRotaryInput.performHaptic(context));
+    _showIndicator();
+    if (controller != null && controller.hasClients) {
+      controller.animateToPage(
+        next,
+        duration: ExpressiveMotion.fastDuration,
+        curve: Curves.easeOutCubic,
+      );
+    }
+    widget.onPageChanged?.call(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -155,7 +219,7 @@ class _ExpressivePageIndicatorState extends State<ExpressivePageIndicator> {
             ? Colors.white.withValues(alpha: 0.38)
             : scheme.onSurface.withValues(alpha: 0.34));
 
-    return IgnorePointer(
+    final indicator = IgnorePointer(
       child: AnimatedOpacity(
         opacity: _isVisible ? 1.0 : 0.0,
         duration: widget.fadeDuration,
@@ -177,6 +241,14 @@ class _ExpressivePageIndicatorState extends State<ExpressivePageIndicator> {
           ),
         ),
       ),
+    );
+
+    return ExpressiveRotaryListener(
+      enabled: widget.enableRotary && widget.pageCount > 1,
+      focusNode: widget.focusNode,
+      stepThreshold: widget.rotaryStepThreshold,
+      onStep: _handleRotaryStep,
+      child: indicator,
     );
   }
 }

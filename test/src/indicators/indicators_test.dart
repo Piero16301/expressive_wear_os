@@ -1,4 +1,5 @@
 import 'package:expressive_wear_os/expressive_wear_os.dart';
+import 'package:expressive_wear_os/expressive_wear_os_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -224,6 +225,88 @@ void main() {
           );
           await tester.pump();
         }
+      },
+    );
+
+    testWidgets(
+      'ExpressivePageIndicator rotary navigation respects enableRotary',
+      (tester) async {
+        final original = ExpressiveWearOsPlatform.instance;
+        final fake = FakeRotaryPlatform();
+        ExpressiveWearOsPlatform.instance = fake;
+        addTearDown(() async {
+          ExpressiveWearOsPlatform.instance = original;
+          await fake.dispose();
+        });
+
+        final controller = PageController();
+        addTearDown(controller.dispose);
+        var currentPage = 0.0;
+        final reported = <int>[];
+
+        Widget buildHarness({
+          required bool enableRotary,
+          bool invertRotary = false,
+        }) {
+          return wrapWatchApp(
+            hapticFeedback: true,
+            StatefulBuilder(
+              builder: (context, setState) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  PageView(
+                    controller: controller,
+                    onPageChanged: (i) => setState(() => currentPage = i + 0.0),
+                    children: const [
+                      Center(child: Text('P0')),
+                      Center(child: Text('P1')),
+                      Center(child: Text('P2')),
+                    ],
+                  ),
+                  ExpressivePageIndicator(
+                    pageCount: 3,
+                    currentPage: currentPage,
+                    controller: controller,
+                    enableRotary: enableRotary,
+                    invertRotary: invertRotary,
+                    onPageChanged: reported.add,
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Default enableRotary=false ignores rotary input.
+        await tester.pumpWidget(buildHarness(enableRotary: false));
+        fake.controller.add(40);
+        await tester.pumpAndSettle();
+        expect(controller.page, 0);
+        expect(reported, isEmpty);
+        expect(fake.haptics, isEmpty);
+
+        // enableRotary=true navigates pages & triggers tick/limit haptics.
+        await tester.pumpWidget(buildHarness(enableRotary: true));
+        // At lower bound (0), negative step triggers limit haptic.
+        fake.controller.add(-40);
+        await tester.pumpAndSettle();
+        expect(fake.haptics.last, ExpressiveRotaryHapticType.limit);
+
+        // Positive step advances from 0 -> 1 with tick haptic.
+        fake.controller.add(40);
+        await tester.pumpAndSettle();
+        expect(controller.page?.round(), 1);
+        expect(reported, [1]);
+        expect(fake.haptics.last, ExpressiveRotaryHapticType.tick);
+
+        // Inverted rotary reverses direction (positive step rewinds 1 -> 0).
+        await tester.pumpWidget(
+          buildHarness(enableRotary: true, invertRotary: true),
+        );
+        fake.controller.add(40);
+        await tester.pumpAndSettle();
+        expect(controller.page?.round(), 0);
+        expect(reported, [1, 0]);
       },
     );
   });

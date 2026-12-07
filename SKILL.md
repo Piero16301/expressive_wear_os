@@ -24,7 +24,7 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.0.2
+  expressive_wear_os: ^0.0.3
   hugeicons: ^4.4.0
 ```
 
@@ -185,7 +185,7 @@ final deviceInfo = AppDeviceInfo(
 
 final packageInfo = AppPackageInfo(
   appName: 'Expressive Wear',
-  version: '0.0.2',
+  version: '0.0.3',
   buildNumber: '1',
   updateTime: DateTime.now(),
 );
@@ -408,6 +408,7 @@ Stack(
           const ExpressiveListHeader(text: 'Settings'),
           ExpressiveScrollItem(
             scrollController: _controller,
+            minOpacity: 0.65, // Optional edge fade; minScale defaults to 0.75
             child: ExpressiveButton(label: 'Display', onPressed: () {}),
           ),
         ],

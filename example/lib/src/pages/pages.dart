@@ -5,6 +5,7 @@ export 'indicators_and_progress_page.dart';
 export 'media_player_showcase_page.dart';
 export 'models_showcase_page.dart';
 export 'pickers_showcase_page.dart';
+export 'scroll_showcase_page.dart';
 export 'selection_and_toggles_page.dart';
 export 'shapes_and_tiles_page.dart';
 export 'slider_and_stepper_page.dart';

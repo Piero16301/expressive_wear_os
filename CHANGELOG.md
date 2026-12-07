@@ -1,3 +1,15 @@
+## 0.0.3
+
+* **`ExpressiveScrollItem` Center-Anchored Scaling & Tall-Item Support**:
+  * Updated `ExpressiveScrollItem` (`lib/src/scroll/expressive_scroll_item.dart`) to anchor `Transform.scale` toward the viewport center (`Alignment.bottomCenter` in the upper half, `Alignment.topCenter` in the lower half, smoothly interpolated across center) via `anchorToCenter` (default `true`), eliminating empty gaps between adjacent items.
+  * Measured distance from each item's nearest edge to the viewport center (`|signedDelta| - itemHeight / 2`) so tall cards (`120–180 dp`+) remain at `maxScale` while crossing the center instead of shrinking prematurely.
+  * Updated default `minScale` from `0.5` to `0.75` and added optional `minOpacity` (default `1.0`) and `curve` (default `Curves.easeInOut`) parameters for smooth `TransformingLazyColumn`-style transitions without mutating layout height or causing `ScrollMetrics` jitter.
+* **Example & Verification**:
+  * Added `ScrollShowcasePage` (`example/lib/src/pages/scroll_showcase_page.dart`) demonstrating `ExpressiveScrollItem` with compact `52 dp` buttons/toggles and `128–148 dp` cards inside `ExpressiveScrollbar`.
+  * Added widget tests in `test/src/scroll/scroll_test.dart` covering center anchoring, compact and tall items, `maxScrollExtent` stability, `minOpacity`, `curve`, and `anchorToCenter: false`.
+  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.0.3` and the new `ExpressiveScrollItem` options.
+  * Verified with **0** `flutter analyze` issues across package and `example/` and **111** passing package tests (+ example widget test).
+
 ## 0.0.2
 
 * **`ExpressivePageIndicator` Optional Rotary Crown Support**:

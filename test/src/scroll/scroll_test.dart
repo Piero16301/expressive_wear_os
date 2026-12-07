@@ -396,6 +396,168 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1600));
       },
     );
+
+    testWidgets(
+      'ExpressiveScrollItem anchors toward center and handles compact items',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            ListView.builder(
+              controller: controller,
+              itemCount: 10,
+              itemBuilder: (_, i) => ExpressiveScrollItem(
+                key: ValueKey('item_$i'),
+                scrollController: controller,
+                child: SizedBox(height: 52, child: Text('Item $i')),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Viewport is 240x240 (center at y = 120).
+        // Scroll so item 4 (y = 208..260 -> center 234) is near center.
+        controller.jumpTo(114);
+        await tester.pump();
+
+        Transform transformFor(int index) {
+          final itemFinder = find.byKey(ValueKey('item_$index'));
+          return tester.widget<Transform>(
+            find
+                .descendant(of: itemFinder, matching: find.byType(Transform))
+                .first,
+          );
+        }
+
+        // Centered item (item 4) has full scale (1.0).
+        final centerTransform = transformFor(4);
+        expect(centerTransform.transform.storage[0], closeTo(1.0, 0.02));
+
+        // Upper-half item (item 2, above center) scales down (>= minScale 0.75)
+        // and anchors toward bottomCenter (y > 0) to hug the center.
+        final upperTransform = transformFor(2);
+        final upperScale = upperTransform.transform.storage[0];
+        expect(upperScale, lessThan(1.0));
+        expect(upperScale, greaterThanOrEqualTo(0.75));
+        expect((upperTransform.alignment! as Alignment).y, closeTo(1.0, 0.01));
+
+        // Lower-half item (item 6, below center) scales down (>= minScale 0.75)
+        // and anchors toward topCenter (y < 0) to hug the center.
+        final lowerTransform = transformFor(6);
+        final lowerScale = lowerTransform.transform.storage[0];
+        expect(lowerScale, lessThan(1.0));
+        expect(lowerScale, greaterThanOrEqualTo(0.75));
+        expect((lowerTransform.alignment! as Alignment).y, closeTo(-1.0, 0.01));
+      },
+    );
+
+    testWidgets(
+      'ExpressiveScrollItem handles tall cards without premature shrink or '
+      'jitter',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            ListView.builder(
+              controller: controller,
+              itemCount: 6,
+              itemBuilder: (_, i) => ExpressiveScrollItem(
+                key: ValueKey('tall_$i'),
+                scrollController: controller,
+                child: SizedBox(height: 150, child: Text('Card $i')),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final initialMaxExtent = controller.position.maxScrollExtent;
+
+        // Scroll so Card 0 (0..150) has its bottom edge at y = 130 (still
+        // crossing viewport center y = 120). It should remain at scale 1.0.
+        controller.jumpTo(20);
+        await tester.pump();
+
+        final card0Transform = tester.widget<Transform>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('tall_0')),
+                matching: find.byType(Transform),
+              )
+              .first,
+        );
+        expect(card0Transform.transform.storage[0], closeTo(1.0, 0.01));
+
+        // Scroll further so Card 0 leaves the center (bottom at y = 30).
+        // It should scale down smoothly without exceeding minScale (0.75) and
+        // without changing maxScrollExtent (no scroll jitter).
+        controller.jumpTo(120);
+        await tester.pump();
+        expect(controller.position.maxScrollExtent, equals(initialMaxExtent));
+
+        final card0Shrunk = tester.widget<Transform>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('tall_0')),
+                matching: find.byType(Transform),
+              )
+              .first,
+        );
+        final shrunkScale = card0Shrunk.transform.storage[0];
+        expect(shrunkScale, lessThan(1.0));
+        expect(shrunkScale, greaterThanOrEqualTo(0.75));
+        expect((card0Shrunk.alignment! as Alignment).y, closeTo(1.0, 0.01));
+      },
+    );
+
+    testWidgets('ExpressiveScrollItem supports minOpacity, curve, and '
+        'anchorToCenter=false', (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ListView.builder(
+            controller: controller,
+            itemCount: 10,
+            itemBuilder: (_, i) => ExpressiveScrollItem(
+              key: ValueKey('opt_$i'),
+              scrollController: controller,
+              minScale: 0.8,
+              minOpacity: 0.5,
+              curve: Curves.linear,
+              anchorToCenter: false,
+              child: SizedBox(height: 48, child: Text('Opt $i')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.jumpTo(30);
+      await tester.pump();
+
+      // Edge item uses Opacity < 1.0 and Alignment.center when anchorToCenter
+      // is false.
+      final edgeFinder = find.byKey(const ValueKey('opt_0'));
+      final edgeTransform = tester.widget<Transform>(
+        find.descendant(of: edgeFinder, matching: find.byType(Transform)).first,
+      );
+      expect(edgeTransform.alignment, equals(Alignment.center));
+      expect(edgeTransform.transform.storage[0], greaterThanOrEqualTo(0.8));
+      expect(edgeTransform.transform.storage[0], lessThan(1.0));
+
+      final edgeOpacity = tester.widget<Opacity>(
+        find.descendant(of: edgeFinder, matching: find.byType(Opacity)).first,
+      );
+      expect(edgeOpacity.opacity, lessThan(1.0));
+      expect(edgeOpacity.opacity, greaterThanOrEqualTo(0.5));
+    });
   });
 }
 

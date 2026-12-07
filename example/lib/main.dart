@@ -145,6 +145,7 @@ class _WearCatalogHomeState extends State<WearCatalogHome> {
       const DialogsAndOverlaysPage(),
       MediaPlayerShowcasePage(artwork: _img2),
       const ShapesAndTilesPage(),
+      const ScrollShowcasePage(),
     ];
 
     return Scaffold(

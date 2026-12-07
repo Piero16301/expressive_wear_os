@@ -33,7 +33,7 @@ Add `expressive_wear_os` and `hugeicons` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  expressive_wear_os: ^0.0.2
+  expressive_wear_os: ^0.0.3
   hugeicons: ^4.4.0
 ```
 
@@ -288,7 +288,7 @@ Curved scrollbars, rotary-driven list scaling, swipe-to-reveal actions, segmente
 | ![Slider & Stepper](screenshots/slider_stepper.gif) | ![Pickers](screenshots/pickers.gif) |
 
 #### • ExpressiveScrollbar, ExpressiveScrollItem & ExpressiveScrollEdgeButton
-Curved Wear OS scrollbar with rotary crown inertia + haptics, edge-morphing scroll items, and a bottom action button that expands at the end of a list:
+Curved Wear OS scrollbar with rotary crown inertia + haptics, edge-anchored scroll items (`minScale = 0.75`, optional `minOpacity`, `curve`, and `anchorToCenter` for compact buttons and tall `120–180 dp` cards without empty gaps or scroll jitter), and a bottom action button that expands at the end of a list:
 
 ```dart
 Stack(
@@ -301,6 +301,7 @@ Stack(
         children: [
           ExpressiveScrollItem(
             scrollController: _scrollController,
+            minOpacity: 0.65,
             child: ExpressiveButton(label: 'Item 1', onPressed: () {}),
           ),
         ],
@@ -621,14 +622,14 @@ Encapsulates runtime application package metadata with UTC ISO 8601 timestamps:
 ```dart
 final packageInfo = AppPackageInfo(
   appName: 'My Wear App',
-  version: '0.0.2',
+  version: '0.0.3',
   buildNumber: '1',
   updateTime: DateTime.now(),
 );
 
 final json = packageInfo.toJson(); // updateTime formatted as ISO 8601 UTC
 final restored = AppPackageInfo.fromJson(json);
-final modified = packageInfo.copyWith(version: '0.0.2');
+final modified = packageInfo.copyWith(version: '0.0.3');
 ```
 
 ---

@@ -54,11 +54,11 @@ void main() {
       final pageController = tester
           .widget<PageView>(find.byType(PageView))
           .controller!;
-      for (var page = 3; page < 11; page++) {
+      for (var page = 3; page < 12; page++) {
         pageController.jumpToPage(page);
         await tester.pump(const Duration(milliseconds: 200));
       }
-      expect(find.byType(ShapesAndTilesPage), findsOneWidget);
+      expect(find.byType(ScrollShowcasePage), findsOneWidget);
     },
   );
 }

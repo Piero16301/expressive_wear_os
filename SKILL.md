@@ -24,7 +24,7 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.0.3
+  expressive_wear_os: ^0.0.4
   hugeicons: ^4.4.0
 ```
 
@@ -185,7 +185,7 @@ final deviceInfo = AppDeviceInfo(
 
 final packageInfo = AppPackageInfo(
   appName: 'Expressive Wear',
-  version: '0.0.3',
+  version: '0.0.4',
   buildNumber: '1',
   updateTime: DateTime.now(),
 );
@@ -420,7 +420,10 @@ Stack(
       bottom: 0,
       child: ExpressiveScrollEdgeButton(
         controller: _controller,
-        label: 'Done',
+        size: ExpressiveEdgeButtonSize.large,
+        direction: Axis.vertical, // Label above icon; defaults to Axis.horizontal
+        label: 'List view',
+        icon: const HugeIcon(icon: HugeIcons.strokeRoundedMenu01),
         onPressed: () {},
       ),
     ),

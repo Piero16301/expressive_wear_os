@@ -558,6 +558,58 @@ void main() {
       expect(edgeOpacity.opacity, lessThan(1.0));
       expect(edgeOpacity.opacity, greaterThanOrEqualTo(0.5));
     });
+
+    testWidgets(
+      'ExpressiveScrollEdgeButton propagates direction and large size',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            Stack(
+              children: [
+                ListView.builder(
+                  controller: controller,
+                  padding: const EdgeInsets.only(bottom: 84),
+                  itemCount: 10,
+                  itemBuilder: (_, i) =>
+                      SizedBox(height: 44, child: Text('Row $i')),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ExpressiveScrollEdgeButton(
+                    controller: controller,
+                    size: ExpressiveEdgeButtonSize.large,
+                    direction: Axis.vertical,
+                    label: 'List view',
+                    iconData: Icons.list,
+                    onPressed: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        controller.jumpTo(controller.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        final textRect = tester.getRect(find.text('List view'));
+        final iconRect = tester.getRect(find.byIcon(Icons.list));
+        expect(textRect.top, lessThan(iconRect.top));
+
+        final edgeSize = tester.getSize(find.byType(ExpressiveEdgeButton));
+        expect(edgeSize.height, equals(70));
+        expect(
+          edgeSize.width,
+          greaterThanOrEqualTo(ExpressiveEdgeButtonSize.large.minWidth),
+        );
+      },
+    );
   });
 }
 

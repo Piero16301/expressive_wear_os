@@ -1,3 +1,13 @@
+## 0.0.4
+
+* **Proportional `ExpressiveEdgeButtonSize` Widths & Vertical Layout**:
+  * Added proportional `minWidth` / `maxWidth` presets to `ExpressiveEdgeButtonSize` (`extraSmall`/`small`: `98–128`, `medium`: `108–136`, `large`: `120–148`, `extraLarge`: `136–164`), clamped to the available screen width while preserving explicit `width` overrides.
+  * Added `Axis direction` (default `Axis.horizontal`) to `ExpressiveEdgeButton` and `ExpressiveScrollEdgeButton` so Wear OS Material 3 Expressive edge buttons across all sizes can render `label` centered above the icon (`Axis.vertical`) with `fromLTRB(16, 8, 16, 10)` padding, `labelMedium`/`labelSmall` typography, and `iconSize` defaulting to `18` (`20` in horizontal mode).
+  * Added a `4 dp` bottom margin inside `ExpressiveScrollEdgeButton` so the lower contour sits cleanly above the circular watch bezel across all `ExpressiveEdgeButtonSize` presets.
+  * Updated `ScrollShowcasePage` (`example/lib/src/pages/scroll_showcase_page.dart`) with a `large` vertical `ExpressiveScrollEdgeButton` (`"List view"`).
+  * Added widget tests in `test/src/buttons/buttons_test.dart` and `test/src/scroll/scroll_test.dart` covering horizontal/vertical layout, all `ExpressiveEdgeButtonSize` width bounds, explicit `width`, and `ExpressiveScrollEdgeButton` propagation.
+  * Verified with **0** `flutter analyze` issues across package and `example/` and **113** passing package tests (+ example widget test).
+
 ## 0.0.3
 
 * **`ExpressiveScrollItem` Center-Anchored Scaling & Tall-Item Support**:

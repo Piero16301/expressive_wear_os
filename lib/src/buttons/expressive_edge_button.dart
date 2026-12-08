@@ -7,28 +7,34 @@ import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Height presets for [ExpressiveEdgeButton] matching the official Wear OS
-/// Material 3 Expressive Figma Design Kit (`Edge-Button`).
+/// Height and proportional width presets for [ExpressiveEdgeButton] matching
+/// the official Wear OS Material 3 Expressive Figma Design Kit (`Edge-Button`).
 enum ExpressiveEdgeButtonSize {
   /// Compact edge button (46 dp, matching Figma `Small`).
-  extraSmall(46),
+  extraSmall(46, minWidth: 98, maxWidth: 128),
 
   /// Small edge button (46 dp, matching Figma `Small`).
-  small(46),
+  small(46, minWidth: 98, maxWidth: 128),
 
   /// Standard edge button (56 dp, matching Figma `Default`).
-  medium(56),
+  medium(56, minWidth: 108, maxWidth: 136),
 
   /// Large edge button (70 dp, matching Figma `Large`).
-  large(70),
+  large(70, minWidth: 120, maxWidth: 148),
 
   /// Extra-large edge button (96 dp, matching Figma `Extra-Large`).
-  extraLarge(96);
+  extraLarge(96, minWidth: 136, maxWidth: 164);
 
-  new(this.height);
+  new(this.height, {required this.minWidth, required this.maxWidth});
 
   /// Target height in logical pixels.
   final double height;
+
+  /// Default minimum width in logical pixels.
+  final double minWidth;
+
+  /// Default maximum width in logical pixels.
+  final double maxWidth;
 }
 
 /// Bottom edge-hugging button whose lower contour follows the circular edge of
@@ -44,13 +50,14 @@ class ExpressiveEdgeButton extends StatefulWidget {
     this.variant = ExpressiveVariant.tonal,
     this.role = ExpressiveColorRole.primary,
     this.size = ExpressiveEdgeButtonSize.small,
+    this.direction = Axis.horizontal,
     this.width,
     this.enabled = true,
     this.backgroundColor,
     this.foregroundColor,
     this.borderSide,
     this.labelStyle,
-    this.iconSize = 20,
+    this.iconSize,
     this.semanticLabel,
     this.hapticFeedback,
     super.key,
@@ -87,6 +94,13 @@ class ExpressiveEdgeButton extends StatefulWidget {
   /// Height preset for the button.
   final ExpressiveEdgeButtonSize size;
 
+  /// Layout direction for [label] and [icon]/[iconData].
+  ///
+  /// Defaults to [Axis.horizontal] (icon beside label). Use [Axis.vertical] for
+  /// native Wear OS Material 3 Expressive tall edge buttons with the [label]
+  /// centered above the icon.
+  final Axis direction;
+
   /// Optional explicit width. Defaults to a proportional watch edge width.
   final double? width;
 
@@ -105,8 +119,9 @@ class ExpressiveEdgeButton extends StatefulWidget {
   /// Overrides the label text style.
   final TextStyle? labelStyle;
 
-  /// Size of [iconData]. Defaults to `20`.
-  final double iconSize;
+  /// Size of the icon. Defaults to `18` when [direction] is [Axis.vertical]
+  /// and `20` when [direction] is [Axis.horizontal].
+  final double? iconSize;
 
   /// Optional accessibility label.
   final String? semanticLabel;
@@ -185,6 +200,36 @@ class _ExpressiveEdgeButtonState extends State<ExpressiveEdgeButton>
 
     final hasIcon = widget.icon != null || widget.iconData != null;
     final hasLabel = widget.label != null && widget.label!.isNotEmpty;
+    final isVertical = widget.direction == Axis.vertical;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final resolvedMaxWidth =
+        widget.width ?? math.min(widget.size.maxWidth, screenWidth);
+    final resolvedMinWidth =
+        widget.width ?? math.min(widget.size.minWidth, resolvedMaxWidth);
+    final defaultLabelStyle = isVertical
+        ? (widget.size == ExpressiveEdgeButtonSize.large ||
+                  widget.size == ExpressiveEdgeButtonSize.extraLarge
+              ? tokens.typography.labelMedium
+              : tokens.typography.labelSmall)
+        : tokens.typography.labelMedium;
+    final effectiveLabelStyle = (widget.labelStyle ?? defaultLabelStyle)
+        .copyWith(color: fg);
+    final effectiveIconSize = widget.iconSize ?? (isVertical ? 18.0 : 20.0);
+
+    Widget buildIcon() => IconTheme.merge(
+      data: IconThemeData(color: fg, size: effectiveIconSize),
+      child: widget.icon ?? Icon(widget.iconData),
+    );
+
+    Widget buildLabel() => Flexible(
+      child: Text(
+        widget.label!,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: effectiveLabelStyle,
+      ),
+    );
 
     return Semantics(
       button: true,
@@ -201,8 +246,8 @@ class _ExpressiveEdgeButtonState extends State<ExpressiveEdgeButton>
           builder: (context, animatedBg, child) {
             return ConstrainedBox(
               constraints: BoxConstraints(
-                minWidth: widget.width ?? 98,
-                maxWidth: widget.width ?? 128,
+                minWidth: resolvedMinWidth,
+                maxWidth: resolvedMaxWidth,
                 minHeight: widget.size.height,
                 maxHeight: widget.size.height,
               ),
@@ -229,30 +274,28 @@ class _ExpressiveEdgeButtonState extends State<ExpressiveEdgeButton>
           },
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (hasIcon)
-                    IconTheme.merge(
-                      data: IconThemeData(color: fg, size: widget.iconSize),
-                      child: widget.icon ?? Icon(widget.iconData),
+              padding: isVertical
+                  ? const EdgeInsets.fromLTRB(16, 8, 16, 10)
+                  : const EdgeInsets.fromLTRB(14, 0, 14, 2),
+              child: isVertical
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (hasLabel) buildLabel(),
+                        if (hasLabel && hasIcon) const SizedBox(height: 4),
+                        if (hasIcon) buildIcon(),
+                      ],
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (hasIcon) buildIcon(),
+                        if (hasIcon && hasLabel) const SizedBox(width: 6),
+                        if (hasLabel) buildLabel(),
+                      ],
                     ),
-                  if (hasIcon && hasLabel) const SizedBox(width: 6),
-                  if (hasLabel)
-                    Flexible(
-                      child: Text(
-                        widget.label!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            (widget.labelStyle ?? tokens.typography.labelMedium)
-                                .copyWith(color: fg),
-                      ),
-                    ),
-                ],
-              ),
             ),
           ),
         ),

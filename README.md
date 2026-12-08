@@ -33,7 +33,7 @@ Add `expressive_wear_os` and `hugeicons` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  expressive_wear_os: ^0.0.3
+  expressive_wear_os: ^0.0.4
   hugeicons: ^4.4.0
 ```
 
@@ -313,7 +313,10 @@ Stack(
       bottom: 0,
       child: ExpressiveScrollEdgeButton(
         controller: _scrollController,
-        label: 'Done',
+        size: ExpressiveEdgeButtonSize.large,
+        direction: Axis.vertical, // Label above icon; defaults to Axis.horizontal
+        label: 'List view',
+        icon: const HugeIcon(icon: HugeIcons.strokeRoundedMenu01),
         onPressed: () {},
       ),
     ),
@@ -622,7 +625,7 @@ Encapsulates runtime application package metadata with UTC ISO 8601 timestamps:
 ```dart
 final packageInfo = AppPackageInfo(
   appName: 'My Wear App',
-  version: '0.0.3',
+  version: '0.0.4',
   buildNumber: '1',
   updateTime: DateTime.now(),
 );

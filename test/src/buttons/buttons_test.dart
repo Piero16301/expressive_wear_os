@@ -428,5 +428,82 @@ void main() {
       await tester.tap(find.text('Indet'));
       await tester.pump(const Duration(milliseconds: 50));
     });
+
+    testWidgets(
+      'ExpressiveEdgeButton proportional widths and vertical/horizontal layout',
+      (tester) async {
+        // Horizontal default places icon to the left of label.
+        await tester.pumpWidget(
+          wrapWatchApp(
+            Center(
+              child: ExpressiveEdgeButton(
+                label: 'More',
+                iconData: Icons.expand_more,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final hIconRect = tester.getRect(find.byIcon(Icons.expand_more));
+        final hTextRect = tester.getRect(find.text('More'));
+        expect(hIconRect.left, lessThan(hTextRect.left));
+
+        // Vertical direction places label above icon and uses large/extraLarge
+        // proportional widths.
+        for (final preset in ExpressiveEdgeButtonSize.values) {
+          await tester.pumpWidget(
+            wrapWatchApp(
+              Center(
+                child: ExpressiveEdgeButton(
+                  key: ValueKey('edge_${preset.name}'),
+                  size: preset,
+                  direction: Axis.vertical,
+                  label: 'List view',
+                  iconData: Icons.list,
+                  onPressed: () {},
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final vTextRect = tester.getRect(find.text('List view'));
+          final vIconRect = tester.getRect(find.byIcon(Icons.list));
+          expect(vTextRect.top, lessThan(vIconRect.top));
+
+          final buttonSize = tester.getSize(
+            find.byKey(ValueKey('edge_${preset.name}')),
+          );
+          expect(buttonSize.height, equals(preset.height));
+          expect(buttonSize.width, greaterThanOrEqualTo(preset.minWidth));
+          expect(buttonSize.width, lessThanOrEqualTo(preset.maxWidth));
+        }
+
+        // Explicit width overrides preset min/max widths.
+        await tester.pumpWidget(
+          wrapWatchApp(
+            Center(
+              child: ExpressiveEdgeButton(
+                key: const ValueKey('edge_explicit'),
+                size: ExpressiveEdgeButtonSize.large,
+                width: 176,
+                direction: Axis.vertical,
+                label: 'Custom',
+                iconData: Icons.done,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final explicitSize = tester.getSize(
+          find.byKey(const ValueKey('edge_explicit')),
+        );
+        expect(explicitSize.width, equals(176));
+        expect(explicitSize.height, equals(70));
+      },
+    );
   });
 }

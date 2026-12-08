@@ -11,7 +11,8 @@ class ExpressiveScrollEdgeButton extends StatefulWidget {
   ///
   /// Place this widget pinned to the bottom of a [Stack] over a scrollable
   /// list whose bottom padding is at least `size.height + gap` (e.g. `56 dp`
-  /// for [ExpressiveEdgeButtonSize.small]). As the last item scrolls upward
+  /// for [ExpressiveEdgeButtonSize.small], or `80–84 dp` for
+  /// [ExpressiveEdgeButtonSize.large]). As the last item scrolls upward
   /// and opens space below it, the button grows linearly from `0` to `1.0`
   /// anchored at the bottom edge of the screen without overlapping list items.
   const new({
@@ -25,13 +26,14 @@ class ExpressiveScrollEdgeButton extends StatefulWidget {
     this.variant = ExpressiveVariant.filled,
     this.role = ExpressiveColorRole.primary,
     this.size = ExpressiveEdgeButtonSize.small,
+    this.direction = Axis.horizontal,
     this.width,
     this.enabled = true,
     this.backgroundColor,
     this.foregroundColor,
     this.borderSide,
     this.labelStyle,
-    this.iconSize = 20,
+    this.iconSize,
     this.semanticLabel,
     this.hapticFeedback,
     super.key,
@@ -80,6 +82,12 @@ class ExpressiveScrollEdgeButton extends StatefulWidget {
   /// Target height preset once fully expanded.
   final ExpressiveEdgeButtonSize size;
 
+  /// Layout direction for [label] and [icon]/[iconData].
+  ///
+  /// Defaults to [Axis.horizontal]. Use [Axis.vertical] for native Wear OS
+  /// tall edge buttons with [label] centered above the icon.
+  final Axis direction;
+
   /// Optional explicit width.
   final double? width;
 
@@ -98,8 +106,9 @@ class ExpressiveScrollEdgeButton extends StatefulWidget {
   /// Overrides the label text style.
   final TextStyle? labelStyle;
 
-  /// Size of [iconData]. Defaults to `20`.
-  final double iconSize;
+  /// Size of the icon. Defaults to `18` when [direction] is [Axis.vertical]
+  /// and `20` when [direction] is [Axis.horizontal].
+  final double? iconSize;
 
   /// Optional accessibility label.
   final String? semanticLabel;
@@ -173,41 +182,45 @@ class _ExpressiveScrollEdgeButtonState
     final contentOpacity = ((scale - 0.45) / 0.30).clamp(0.0, 1.0);
     final isInteractive = _progress > 0.3;
 
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: IgnorePointer(
-        ignoring: !isInteractive,
-        child: Transform.scale(
-          scale: scale,
-          alignment: Alignment.bottomCenter,
-          child: ExpressiveEdgeButton(
-            label: widget.label,
-            icon: widget.icon != null
-                ? Opacity(opacity: contentOpacity, child: widget.icon)
-                : null,
-            iconData: widget.icon == null ? widget.iconData : null,
-            onPressed: widget.onPressed,
-            onLongPress: widget.onLongPress,
-            variant: widget.variant,
-            role: widget.role,
-            size: widget.size,
-            width: widget.width,
-            enabled: widget.enabled,
-            backgroundColor: widget.backgroundColor,
-            foregroundColor:
-                (widget.foregroundColor ??
-                        ExpressiveColors.of(
-                          context,
-                          role: widget.role,
-                          variant: widget.variant,
-                          enabled: widget.enabled,
-                        ).content)
-                    .withValues(alpha: contentOpacity),
-            borderSide: widget.borderSide,
-            labelStyle: widget.labelStyle,
-            iconSize: widget.iconSize,
-            semanticLabel: widget.semanticLabel,
-            hapticFeedback: widget.hapticFeedback,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: IgnorePointer(
+          ignoring: !isInteractive,
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.bottomCenter,
+            child: ExpressiveEdgeButton(
+              label: widget.label,
+              icon: widget.icon != null
+                  ? Opacity(opacity: contentOpacity, child: widget.icon)
+                  : null,
+              iconData: widget.icon == null ? widget.iconData : null,
+              onPressed: widget.onPressed,
+              onLongPress: widget.onLongPress,
+              variant: widget.variant,
+              role: widget.role,
+              size: widget.size,
+              direction: widget.direction,
+              width: widget.width,
+              enabled: widget.enabled,
+              backgroundColor: widget.backgroundColor,
+              foregroundColor:
+                  (widget.foregroundColor ??
+                          ExpressiveColors.of(
+                            context,
+                            role: widget.role,
+                            variant: widget.variant,
+                            enabled: widget.enabled,
+                          ).content)
+                      .withValues(alpha: contentOpacity),
+              borderSide: widget.borderSide,
+              labelStyle: widget.labelStyle,
+              iconSize: widget.iconSize,
+              semanticLabel: widget.semanticLabel,
+              hapticFeedback: widget.hapticFeedback,
+            ),
           ),
         ),
       ),

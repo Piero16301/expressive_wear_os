@@ -22,7 +22,7 @@ A modern Flutter plugin and design system implementing **Material 3 Expressive**
 - 🔤 **Curated Variable Fonts**: 9 bundled typography presets via `ExpressiveFonts` (Google Sans Flex, Merriweather, Montserrat, Nunito, Open Sans, Orbitron, Playfair Display, Roboto, Source Code Pro) with zero network requests.
 - 🌍 **Built-in Localization**: Out-of-the-box `ExpressiveLocalizations` across 6 languages (`en`, `es`, `it`, `de`, `fr`, `pt`) covering theme modes, 19 colors, languages, and Wear OS component strings (pickers, dialogs, overlays, media player).
 - 🎨 **Dynamic Light, Dark & System Themes**: `ExpressiveTheme.light()`, `ExpressiveTheme.dark()`, `ExpressiveTheme.defaultTheme` (`ThemeMode.system`), 19-color `ExpressiveColors` palette, and `ExpressiveWearTheme` extension tokens.
-- 🛡️ **99.43% Test Coverage**: Production-ready, null-safe codebase verified with **99.43%** line coverage (`5081/5110` lines across 119 tests).
+- 🛡️ **99.43% Test Coverage**: Production-ready, null-safe codebase verified with **99.43%** line coverage (`5081/5110` lines across 120 tests).
 - 🤖 **AI Agent Ready**: Includes a bundled [`SKILL.md`](SKILL.md) skill guide for any AI coding assistant (Antigravity, Cursor, Windsurf, Claude Code, GitHub Copilot) to implement Wear OS screens or migrate existing Flutter widgets to `expressive_wear_os`.
 
 ---
@@ -33,7 +33,7 @@ Add `expressive_wear_os` and `hugeicons` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  expressive_wear_os: ^0.1.0
+  expressive_wear_os: ^0.1.1
   hugeicons: ^4.5.0
 ```
 

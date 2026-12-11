@@ -380,6 +380,74 @@ void main() {
       },
     );
 
+    testWidgets(
+      'ExpressiveInteractiveSurface resets shape and scale when route is '
+      'covered and popped',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ExpressiveWearTheme.buildThemeData(
+              tokens: const ExpressiveWearTheme(hapticFeedback: false),
+            ),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ExpressiveButton(
+                    label: 'Navigate',
+                    radius: ExpressiveShapes.full,
+                    pressedRadius: 18,
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        PageRouteBuilder<void>(
+                          transitionDuration: const Duration(milliseconds: 50),
+                          reverseTransitionDuration: const Duration(
+                            milliseconds: 50,
+                          ),
+                          pageBuilder: (_, _, _) =>
+                              const Scaffold(body: Text('Second')),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Navigate'));
+        await tester.pumpAndSettle();
+        expect(find.text('Second'), findsOneWidget);
+
+        Navigator.of(tester.element(find.text('Second'))).pop();
+        await tester.pump();
+
+        final material = tester.widget<Material>(
+          find
+              .descendant(
+                of: find.byType(ExpressiveInteractiveSurface),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final border = material.shape! as ExpressiveRoundedBorder;
+        expect(border.radius, equals(ExpressiveShapes.full));
+
+        final transform = tester.widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(ExpressiveInteractiveSurface),
+                matching: find.byType(Transform),
+              )
+              .first,
+        );
+        expect(transform.transform.getMaxScaleOnAxis(), equals(1.0));
+
+        await tester.pumpAndSettle();
+      },
+    );
+
     testWidgets('ExpressiveRotaryListener emits steps and respects focus', (
       tester,
     ) async {

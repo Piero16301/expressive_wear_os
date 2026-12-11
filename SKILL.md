@@ -24,7 +24,7 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.1.0
+  expressive_wear_os: ^0.1.1
   hugeicons: ^4.5.0
 ```
 

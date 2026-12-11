@@ -1,3 +1,15 @@
+## 0.1.1
+
+* **`ExpressiveInteractiveSurface` Navigation & `TickerMode` Reset Fix**:
+  * Added `_resetToRestingState()` in `_ExpressiveInteractiveSurfaceState` (`lib/src/foundation/expressive_interactive_surface.dart`) to reset `_pressed = false`, stop and restore `_scaleController` and `_morphController` to `1.0`, and clear `_colorTween` / `_shapeTween` so `_currentColor()` and `_currentShape()` resolve directly to the resting state (`widget.backgroundColor` and `_targetShape(pressed: false)`).
+  * Hooked `didChangeDependencies()` to call `_resetToRestingState()` when `!TickerMode.valuesOf(context).enabled` while pressed or animating (preventing frozen mid-morph pressed shapes when an opaque route covers the surface and is later popped).
+  * Hooked `deactivate()` to clear press state/tweens, stop active controllers, and schedule resetting controller values to `1.0` post-frame when mounted, avoiding `setState()` during `build`.
+  * Updated `_startMorph()` to stop `_morphController` and clear tweens when `beginColor == targetColor && beginShape == targetShape` (preventing same-frame down/up taps from continuing the initial press morph toward `pressedRadius`).
+* **Tests & Verification**:
+  * Added navigation/pop regression widget test in `test/src/foundation/foundation_test.dart` verifying `Material.shape` immediately returns to `ExpressiveShapes.full` and scale to `1.0` after covering and popping a route.
+  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.1.1`.
+  * Verified with **0** `dart analyze` issues and **120/120** passing tests.
+
 ## 0.1.0
 
 * **60 Hz Wear OS Scroll & Rendering Performance Overhaul**:

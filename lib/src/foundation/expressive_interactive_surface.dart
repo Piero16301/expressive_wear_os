@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:expressive_wear_os/src/foundation/expressive_shapes.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A pressable surface that animates scale, shape morphing and colors using
@@ -99,10 +100,52 @@ class _ExpressiveInteractiveSurfaceState
       widget.enabled && (widget.onTap != null || widget.onLongPress != null);
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!TickerMode.valuesOf(context).enabled &&
+        (_pressed ||
+            (_morphController?.isAnimating ?? false) ||
+            (_scaleController?.isAnimating ?? false))) {
+      _resetToRestingState();
+    }
+  }
+
+  @override
+  void deactivate() {
+    if (_pressed ||
+        (_morphController?.isAnimating ?? false) ||
+        (_scaleController?.isAnimating ?? false)) {
+      _pressed = false;
+      _scaleController?.stop();
+      _morphController?.stop();
+      _colorTween = null;
+      _shapeTween = null;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _scaleController?.value = 1.0;
+        _morphController?.value = 1.0;
+      });
+    }
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _scaleController?.dispose();
     _morphController?.dispose();
     super.dispose();
+  }
+
+  void _resetToRestingState() {
+    _pressed = false;
+    _scaleController
+      ?..stop()
+      ..value = 1.0;
+    _morphController
+      ?..stop()
+      ..value = 1.0;
+    _colorTween = null;
+    _shapeTween = null;
   }
 
   ShapeBorder _targetShape({required bool pressed}) {
@@ -155,6 +198,9 @@ class _ExpressiveInteractiveSurfaceState
         ? _currentShape()
         : (fallbackBeginShape ?? _currentShape());
     if (beginColor == targetColor && beginShape == targetShape) {
+      _morphController?.stop();
+      _colorTween = null;
+      _shapeTween = null;
       return false;
     }
     final morphDuration = ExpressiveWearTheme.of(context)

@@ -423,34 +423,29 @@ void main() {
         controller.jumpTo(114);
         await tester.pump();
 
-        Transform transformFor(int index) {
-          final itemFinder = find.byKey(ValueKey('item_$index'));
-          return tester.widget<Transform>(
-            find
-                .descendant(of: itemFinder, matching: find.byType(Transform))
-                .first,
+        RenderExpressiveScrollItem renderItemFor(int index) {
+          return tester.renderObject<RenderExpressiveScrollItem>(
+            find.byKey(ValueKey('item_$index')),
           );
         }
 
         // Centered item (item 4) has full scale (1.0).
-        final centerTransform = transformFor(4);
-        expect(centerTransform.transform.storage[0], closeTo(1.0, 0.02));
+        final centerItem = renderItemFor(4);
+        expect(centerItem.debugScale, closeTo(1.0, 0.02));
 
         // Upper-half item (item 2, above center) scales down (>= minScale 0.75)
         // and anchors toward bottomCenter (y > 0) to hug the center.
-        final upperTransform = transformFor(2);
-        final upperScale = upperTransform.transform.storage[0];
-        expect(upperScale, lessThan(1.0));
-        expect(upperScale, greaterThanOrEqualTo(0.75));
-        expect((upperTransform.alignment! as Alignment).y, closeTo(1.0, 0.01));
+        final upperItem = renderItemFor(2);
+        expect(upperItem.debugScale, lessThan(1.0));
+        expect(upperItem.debugScale, greaterThanOrEqualTo(0.75));
+        expect(upperItem.debugAlignment.y, closeTo(1.0, 0.01));
 
         // Lower-half item (item 6, below center) scales down (>= minScale 0.75)
         // and anchors toward topCenter (y < 0) to hug the center.
-        final lowerTransform = transformFor(6);
-        final lowerScale = lowerTransform.transform.storage[0];
-        expect(lowerScale, lessThan(1.0));
-        expect(lowerScale, greaterThanOrEqualTo(0.75));
-        expect((lowerTransform.alignment! as Alignment).y, closeTo(-1.0, 0.01));
+        final lowerItem = renderItemFor(6);
+        expect(lowerItem.debugScale, lessThan(1.0));
+        expect(lowerItem.debugScale, greaterThanOrEqualTo(0.75));
+        expect(lowerItem.debugAlignment.y, closeTo(-1.0, 0.01));
       },
     );
 
@@ -483,15 +478,10 @@ void main() {
         controller.jumpTo(20);
         await tester.pump();
 
-        final card0Transform = tester.widget<Transform>(
-          find
-              .descendant(
-                of: find.byKey(const ValueKey('tall_0')),
-                matching: find.byType(Transform),
-              )
-              .first,
+        final card0Render = tester.renderObject<RenderExpressiveScrollItem>(
+          find.byKey(const ValueKey('tall_0')),
         );
-        expect(card0Transform.transform.storage[0], closeTo(1.0, 0.01));
+        expect(card0Render.debugScale, closeTo(1.0, 0.01));
 
         // Scroll further so Card 0 leaves the center (bottom at y = 30).
         // It should scale down smoothly without exceeding minScale (0.75) and
@@ -500,18 +490,9 @@ void main() {
         await tester.pump();
         expect(controller.position.maxScrollExtent, equals(initialMaxExtent));
 
-        final card0Shrunk = tester.widget<Transform>(
-          find
-              .descendant(
-                of: find.byKey(const ValueKey('tall_0')),
-                matching: find.byType(Transform),
-              )
-              .first,
-        );
-        final shrunkScale = card0Shrunk.transform.storage[0];
-        expect(shrunkScale, lessThan(1.0));
-        expect(shrunkScale, greaterThanOrEqualTo(0.75));
-        expect((card0Shrunk.alignment! as Alignment).y, closeTo(1.0, 0.01));
+        expect(card0Render.debugScale, lessThan(1.0));
+        expect(card0Render.debugScale, greaterThanOrEqualTo(0.75));
+        expect(card0Render.debugAlignment.y, closeTo(1.0, 0.01));
       },
     );
 
@@ -542,21 +523,16 @@ void main() {
       controller.jumpTo(30);
       await tester.pump();
 
-      // Edge item uses Opacity < 1.0 and Alignment.center when anchorToCenter
+      // Edge item uses opacity < 1.0 and Alignment.center when anchorToCenter
       // is false.
-      final edgeFinder = find.byKey(const ValueKey('opt_0'));
-      final edgeTransform = tester.widget<Transform>(
-        find.descendant(of: edgeFinder, matching: find.byType(Transform)).first,
+      final edgeRender = tester.renderObject<RenderExpressiveScrollItem>(
+        find.byKey(const ValueKey('opt_0')),
       );
-      expect(edgeTransform.alignment, equals(Alignment.center));
-      expect(edgeTransform.transform.storage[0], greaterThanOrEqualTo(0.8));
-      expect(edgeTransform.transform.storage[0], lessThan(1.0));
-
-      final edgeOpacity = tester.widget<Opacity>(
-        find.descendant(of: edgeFinder, matching: find.byType(Opacity)).first,
-      );
-      expect(edgeOpacity.opacity, lessThan(1.0));
-      expect(edgeOpacity.opacity, greaterThanOrEqualTo(0.5));
+      expect(edgeRender.debugAlignment, equals(Alignment.center));
+      expect(edgeRender.debugScale, greaterThanOrEqualTo(0.8));
+      expect(edgeRender.debugScale, lessThan(1.0));
+      expect(edgeRender.debugOpacity, lessThan(1.0));
+      expect(edgeRender.debugOpacity, greaterThanOrEqualTo(0.5));
     });
 
     testWidgets(
@@ -607,6 +583,399 @@ void main() {
         expect(
           edgeSize.width,
           greaterThanOrEqualTo(ExpressiveEdgeButtonSize.large.minWidth),
+        );
+      },
+    );
+
+    testWidgets(
+      'ExpressiveScrollItem performs zero child rebuilds during scroll, '
+      'culls off-screen items, and preserves tap hit testing',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        var item0Builds = 0;
+        var tappedIndex = -1;
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            ListView.builder(
+              controller: controller,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(400),
+              itemCount: 15,
+              itemBuilder: (_, i) => ExpressiveScrollItem(
+                key: ValueKey('perf_$i'),
+                scrollController: controller,
+                minOpacity: 0.6,
+                child: Builder(
+                  builder: (context) {
+                    if (i == 0) item0Builds++;
+                    return GestureDetector(
+                      onTap: () => tappedIndex = i,
+                      child: SizedBox(height: 60, child: Text('Perf $i')),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(item0Builds, equals(1));
+
+        // Tap item 1 while it is scaled near the edge.
+        await tester.tap(find.text('Perf 1'));
+        await tester.pump();
+        expect(tappedIndex, equals(1));
+
+        // Scroll through several positions — item 0 stays in cacheExtent and
+        // must never rebuild.
+        for (final offset in [20.0, 50.0, 90.0, 140.0, 260.0]) {
+          controller.jumpTo(offset);
+          await tester.pump();
+        }
+        expect(item0Builds, equals(1));
+
+        // Verify viewport culling in SingleChildScrollView + Column where
+        // off-screen items are still laid out and asked to paint.
+        final colController = ScrollController();
+        addTearDown(colController.dispose);
+        await tester.pumpWidget(
+          wrapWatchApp(
+            SingleChildScrollView(
+              controller: colController,
+              child: Column(
+                children: List.generate(
+                  10,
+                  (i) => ExpressiveScrollItem(
+                    key: ValueKey('col_$i'),
+                    scrollController: colController,
+                    child: SizedBox(height: 60, child: Text('Col $i')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        colController.jumpTo(260);
+        await tester.pump();
+        final col0Render = tester.renderObject<RenderExpressiveScrollItem>(
+          find.byKey(const ValueKey('col_0')),
+        );
+        expect(col0Render.debugWasCulled, isTrue);
+      },
+    );
+
+    testWidgets(
+      'ExpressiveScrollbar performs zero child rebuilds during scroll and '
+      'rotary events',
+      (tester) async {
+        final original = ExpressiveWearOsPlatform.instance;
+        final fake = FakeRotaryPlatform();
+        ExpressiveWearOsPlatform.instance = fake;
+        addTearDown(() async {
+          ExpressiveWearOsPlatform.instance = original;
+          await fake.dispose();
+        });
+
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        var childBuilds = 0;
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            ExpressiveScrollbar(
+              controller: controller,
+              child: Builder(
+                builder: (context) {
+                  childBuilds++;
+                  return ListView.builder(
+                    controller: controller,
+                    itemCount: 20,
+                    itemBuilder: (_, i) =>
+                        SizedBox(height: 50, child: Text('SB $i')),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(childBuilds, equals(1));
+
+        // Scroll via controller and rotary events, then let hide timer expire.
+        for (final offset in [15.0, 45.0, 90.0, 150.0]) {
+          controller.jumpTo(offset);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        fake.controller.add(80);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+        await tester.pump(const Duration(milliseconds: 1600));
+        await tester.pumpAndSettle();
+
+        expect(childBuilds, equals(1));
+      },
+    );
+
+    testWidgets('ExpressiveListView supports default, builder, and separated '
+        'constructors with lazy virtualization', (tester) async {
+      final builtIndices = <int>{};
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveListView.builder(
+            controller: controller,
+            itemCount: 100,
+            itemBuilder: (_, i) {
+              builtIndices.add(i);
+              return SizedBox(height: 48, child: Text('Lazy $i'));
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ExpressiveScrollbar), findsOneWidget);
+      expect(find.byType(ExpressiveScrollItem), findsWidgets);
+      // Lazy virtualization: only visible + cacheExtent items are built.
+      expect(builtIndices.length, lessThan(20));
+
+      // Scroll down and verify new items are built lazily.
+      controller.jumpTo(400);
+      await tester.pump();
+      expect(builtIndices.any((i) => i >= 8), isTrue);
+
+      // Default constructor with explicit children and showScrollbar: false.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveListView(
+            showScrollbar: false,
+            enableScrollTransform: false,
+            children: const [
+              SizedBox(height: 48, child: Text('Child A')),
+              SizedBox(height: 48, child: Text('Child B')),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Child A'), findsOneWidget);
+      expect(find.text('Child B'), findsOneWidget);
+      expect(find.byType(ExpressiveScrollbar), findsNothing);
+
+      // Separated constructor.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveListView.separated(
+            itemCount: 5,
+            itemBuilder: (_, i) => SizedBox(height: 40, child: Text('Sep $i')),
+            separatorBuilder: (_, _) => const SizedBox(height: 4),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sep 0'), findsOneWidget);
+
+      // Infinite builder (itemCount: null), cacheExtent, itemSpacing: 0, and
+      // switching from internal controller to external controller.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveListView.builder(
+            cacheExtent: 120,
+            itemSpacing: 0,
+            itemBuilder: (_, i) => SizedBox(height: 48, child: Text('Inf $i')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Inf 0'), findsOneWidget);
+
+      final extController = ScrollController();
+      addTearDown(extController.dispose);
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveListView.builder(
+            controller: extController,
+            cacheExtent: 120,
+            itemSpacing: 6,
+            itemBuilder: (_, i) => SizedBox(height: 48, child: Text('Inf $i')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(extController.hasClients, isTrue);
+    });
+
+    testWidgets(
+      'ExpressiveScrollItem updates render properties, handles alpha=0, '
+      'opacity-only, and applyPaintTransform',
+      (tester) async {
+        final c1 = ScrollController();
+        final c2 = ScrollController();
+        addTearDown(c1.dispose);
+        addTearDown(c2.dispose);
+
+        Widget buildList({
+          required ScrollController controller,
+          required double minScale,
+          required double maxScale,
+          required double minOpacity,
+          required Curve curve,
+          required bool anchorToCenter,
+        }) {
+          return wrapWatchApp(
+            ListView.builder(
+              controller: controller,
+              itemCount: 10,
+              itemBuilder: (_, i) => ExpressiveScrollItem(
+                key: ValueKey('upd_$i'),
+                scrollController: controller,
+                minScale: minScale,
+                maxScale: maxScale,
+                minOpacity: minOpacity,
+                curve: curve,
+                anchorToCenter: anchorToCenter,
+                child: SizedBox(height: 48, child: Text('Upd $i')),
+              ),
+            ),
+          );
+        }
+
+        await tester.pumpWidget(
+          buildList(
+            controller: c1,
+            minScale: 0.75,
+            maxScale: 1,
+            minOpacity: 1,
+            curve: Curves.easeInOut,
+            anchorToCenter: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Update all properties via updateRenderObject + setters.
+        await tester.pumpWidget(
+          buildList(
+            controller: c2,
+            minScale: 1,
+            maxScale: 0.98,
+            minOpacity: 0,
+            curve: Curves.linear,
+            anchorToCenter: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final render0 = tester.renderObject<RenderExpressiveScrollItem>(
+          find.byKey(const ValueKey('upd_0')),
+        );
+        expect(render0.scrollController, equals(c2));
+        expect(render0.minScale, equals(1.0));
+        expect(render0.maxScale, equals(0.98));
+        expect(render0.minOpacity, equals(0.0));
+        expect(render0.curve, equals(Curves.linear));
+        expect(render0.anchorToCenter, isFalse);
+
+        // Restore maxScale: 1 so opacity-only path (needsScale == false)
+        // runs at c2.jumpTo(20).
+        await tester.pumpWidget(
+          buildList(
+            controller: c2,
+            minScale: 1,
+            maxScale: 1,
+            minOpacity: 0,
+            curve: Curves.linear,
+            anchorToCenter: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Tap a centered unscaled item to cover hitTestChildren without
+        // _effectiveTransform.
+        await tester.tap(find.text('Upd 2'));
+        await tester.pump();
+
+        // Scroll so upd_0 is at partial opacity with scale=1.0 (opacity-only
+        // compositor path).
+        c2.jumpTo(20);
+        await tester.pump();
+        expect(render0.debugOpacity, lessThan(1.0));
+
+        // Scroll upd_0 to the exact edge (bottom at y=0 ->
+        // edgeToCenterDistance=120) so alpha == 0 branch executes.
+        c2.jumpTo(48);
+        await tester.pump();
+
+        // applyPaintTransform on a scaled item.
+        await tester.pumpWidget(
+          buildList(
+            controller: c2,
+            minScale: 0.7,
+            maxScale: 1,
+            minOpacity: 0.5,
+            curve: Curves.linear,
+            anchorToCenter: true,
+          ),
+        );
+        c2.jumpTo(40);
+        await tester.pump();
+        final matrix = Matrix4.identity();
+        render0.applyPaintTransform(render0.child!, matrix);
+        expect(matrix.storage[0], lessThan(1.0));
+
+        // Scroll upd_0 to the very edge so alpha == 0 branch executes.
+        c2.jumpTo(95);
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'ExpressiveScrollEdgeButton fades icon when partially revealed',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            Stack(
+              children: [
+                ListView.builder(
+                  controller: controller,
+                  padding: const EdgeInsets.only(bottom: 64),
+                  itemCount: 10,
+                  itemBuilder: (_, i) =>
+                      SizedBox(height: 44, child: Text('Fade $i')),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ExpressiveScrollEdgeButton(
+                    controller: controller,
+                    icon: const Icon(Icons.keyboard_arrow_up),
+                    onPressed: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Position near bottom so progress is ~0.6 (0 < contentOpacity < 1.0).
+        controller.jumpTo(controller.position.maxScrollExtent - 18);
+        await tester.pump();
+        expect(
+          find.descendant(
+            of: find.byType(ExpressiveScrollEdgeButton),
+            matching: find.byType(FadeTransition),
+          ),
+          findsOneWidget,
         );
       },
     );

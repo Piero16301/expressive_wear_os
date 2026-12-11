@@ -58,6 +58,7 @@ export 'src/models/models.dart';
 export 'src/overlays/expressive_confirmation_overlay.dart';
 export 'src/overlays/expressive_dialog.dart';
 // Scroll
+export 'src/scroll/expressive_list_view.dart';
 export 'src/scroll/expressive_scroll_edge_button.dart';
 export 'src/scroll/expressive_scroll_item.dart';
 export 'src/scroll/expressive_scrollbar.dart';

@@ -168,13 +168,15 @@ class ExpressiveMediaPlayButton extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               if (!ambientMode)
-                CustomPaint(
-                  size: Size.square(outerSize),
-                  painter: _ScallopProgressRingPainter(
-                    progress: progress.clamp(0.0, 1.0),
-                    morph: clampedMorph,
-                    activeColor: colors.container,
-                    trackColor: scheme.onSurface.withValues(alpha: 0.24),
+                RepaintBoundary(
+                  child: CustomPaint(
+                    size: Size.square(outerSize),
+                    painter: _ScallopProgressRingPainter(
+                      progress: progress.clamp(0.0, 1.0),
+                      morph: clampedMorph,
+                      activeColor: colors.container,
+                      trackColor: scheme.onSurface.withValues(alpha: 0.24),
+                    ),
                   ),
                 ),
               SizedBox(

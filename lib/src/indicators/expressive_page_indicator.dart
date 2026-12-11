@@ -223,21 +223,23 @@ class _ExpressivePageIndicatorState extends State<ExpressivePageIndicator> {
       child: AnimatedOpacity(
         opacity: _isVisible ? 1.0 : 0.0,
         duration: widget.fadeDuration,
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _PageIndicatorPainter(
-            pageCount: widget.pageCount,
-            currentPage: widget.currentPage.clamp(
-              0.0,
-              (widget.pageCount - 1).toDouble(),
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _PageIndicatorPainter(
+              pageCount: widget.pageCount,
+              currentPage: widget.currentPage.clamp(
+                0.0,
+                (widget.pageCount - 1).toDouble(),
+              ),
+              position: widget.position,
+              selectedColor: effectiveSelected,
+              unselectedColor: effectiveUnselected,
+              backgroundColor: effectiveBackground,
+              dotSize: widget.dotSize,
+              margin: widget.margin,
+              maxVisibleDots: widget.maxVisibleDots,
             ),
-            position: widget.position,
-            selectedColor: effectiveSelected,
-            unselectedColor: effectiveUnselected,
-            backgroundColor: effectiveBackground,
-            dotSize: widget.dotSize,
-            margin: widget.margin,
-            maxVisibleDots: widget.maxVisibleDots,
           ),
         ),
       ),

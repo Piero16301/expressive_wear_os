@@ -22,7 +22,7 @@ A modern Flutter plugin and design system implementing **Material 3 Expressive**
 - 🔤 **Curated Variable Fonts**: 9 bundled typography presets via `ExpressiveFonts` (Google Sans Flex, Merriweather, Montserrat, Nunito, Open Sans, Orbitron, Playfair Display, Roboto, Source Code Pro) with zero network requests.
 - 🌍 **Built-in Localization**: Out-of-the-box `ExpressiveLocalizations` across 6 languages (`en`, `es`, `it`, `de`, `fr`, `pt`) covering theme modes, 19 colors, languages, and Wear OS component strings (pickers, dialogs, overlays, media player).
 - 🎨 **Dynamic Light, Dark & System Themes**: `ExpressiveTheme.light()`, `ExpressiveTheme.dark()`, `ExpressiveTheme.defaultTheme` (`ThemeMode.system`), 19-color `ExpressiveColors` palette, and `ExpressiveWearTheme` extension tokens.
-- 🛡️ **99.56% Test Coverage**: Production-ready, null-safe codebase verified with **99.56%** line coverage (`4779/4800` lines across 108 tests).
+- 🛡️ **99.43% Test Coverage**: Production-ready, null-safe codebase verified with **99.43%** line coverage (`5081/5110` lines across 119 tests).
 - 🤖 **AI Agent Ready**: Includes a bundled [`SKILL.md`](SKILL.md) skill guide for any AI coding assistant (Antigravity, Cursor, Windsurf, Claude Code, GitHub Copilot) to implement Wear OS screens or migrate existing Flutter widgets to `expressive_wear_os`.
 
 ---
@@ -33,8 +33,8 @@ Add `expressive_wear_os` and `hugeicons` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  expressive_wear_os: ^0.0.4
-  hugeicons: ^4.4.0
+  expressive_wear_os: ^0.1.0
+  hugeicons: ^4.5.0
 ```
 
 Import them in your Dart code:
@@ -287,8 +287,20 @@ Curved scrollbars, rotary-driven list scaling, swipe-to-reveal actions, segmente
 | :---: | :---: |
 | ![Slider & Stepper](screenshots/slider_stepper.gif) | ![Pickers](screenshots/pickers.gif) |
 
-#### • ExpressiveScrollbar, ExpressiveScrollItem & ExpressiveScrollEdgeButton
-Curved Wear OS scrollbar with rotary crown inertia + haptics, edge-anchored scroll items (`minScale = 0.75`, optional `minOpacity`, `curve`, and `anchorToCenter` for compact buttons and tall `120–180 dp` cards without empty gaps or scroll jitter), and a bottom action button that expands at the end of a list:
+#### • ExpressiveListView, ExpressiveScrollbar, ExpressiveScrollItem & ExpressiveScrollEdgeButton
+60 Hz virtualized Wear OS lists (`ExpressiveListView`, `.builder`, `.separated`) with built-in `ExpressiveScrollbar` (rotary crown inertia + haptics), compositor-accelerated `ExpressiveScrollItem` (`RenderProxyBox` + `RepaintBoundary`, `minScale = 0.75`, optional `minOpacity`, `curve`, and `anchorToCenter` with zero per-pixel rebuilds), and a bottom action button that expands at the end of a list:
+
+```dart
+ExpressiveListView.builder(
+  itemCount: items.length,
+  itemBuilder: (context, index) => ExpressiveButton(
+    label: items[index],
+    onPressed: () {},
+  ),
+)
+```
+
+For custom scroll layouts with `ExpressiveScrollEdgeButton`:
 
 ```dart
 Stack(

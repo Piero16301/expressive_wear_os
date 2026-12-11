@@ -24,8 +24,8 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.0.4
-  hugeicons: ^4.4.0
+  expressive_wear_os: ^0.1.0
+  hugeicons: ^4.5.0
 ```
 
 > **CRITICAL RULE FOR ICONS**: All `Expressive*` components are designed to pair with **HugeIcons**. Prefer `HugeIcon` over Flutter's default `Icons.xxx`:
@@ -185,7 +185,7 @@ final deviceInfo = AppDeviceInfo(
 
 final packageInfo = AppPackageInfo(
   appName: 'Expressive Wear',
-  version: '0.0.4',
+  version: '0.1.0',
   buildNumber: '1',
   updateTime: DateTime.now(),
 );
@@ -394,6 +394,21 @@ ExpressiveTileScaffold(
 ---
 
 ### 5.3 Scroll, Controls & Pickers
+
+#### • `ExpressiveListView` (Recommended for 60 Hz Virtualized Lists)
+Drop-in lazy virtualized Wear OS list combining `ListView`, `ExpressiveScrollItem` (zero-rebuild compositor scaling/opacity), and optional `ExpressiveScrollbar` + rotary crown support:
+```dart
+ExpressiveListView.builder(
+  itemCount: items.length,
+  minOpacity: 0.65,
+  itemBuilder: (context, index) => ExpressiveButton(
+    label: items[index],
+    onPressed: () {},
+  ),
+)
+
+// Also supports default `ExpressiveListView(children: [...])` and `ExpressiveListView.separated(...)`.
+```
 
 #### • `ExpressiveScrollbar`, `ExpressiveScrollItem` & `ExpressiveScrollEdgeButton`
 ```dart
@@ -605,7 +620,7 @@ await showExpressiveOpenOnPhone(context);
 | `Dismissible` | `ExpressiveSwipeToReveal(...)` |
 | `Card` / `ListTile` | `ExpressiveCard(...)` / `ExpressiveTitleCard(...)` / `ExpressiveAppCard(...)` |
 | `CircleAvatar` | `ExpressiveAvatar.image(...)` / `.icon(...)` / `.monogram(...)` |
-| `Scrollbar` + `ListView` | `ExpressiveScrollbar(...)` + `ExpressiveScrollItem(...)` |
+| `Scrollbar` + `ListView` | `ExpressiveListView.builder(...)` or `ExpressiveScrollbar(...)` + `ExpressiveScrollItem(...)` |
 | `CircularProgressIndicator` | `ExpressiveArcProgressIndicator(...)` / `.fullScreen(...)` |
 | `LinearProgressIndicator` | `ExpressiveLinearProgressIndicator(...)` |
 | `AlertDialog` / `showDialog` | `ExpressiveAlertDialog(...)` / `showExpressiveDialog(...)` |

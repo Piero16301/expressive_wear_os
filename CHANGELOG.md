@@ -1,3 +1,18 @@
+## 0.1.0
+
+* **60 Hz Wear OS Scroll & Rendering Performance Overhaul**:
+  * Rewrote `ExpressiveScrollItem` (`lib/src/scroll/expressive_scroll_item.dart`) as a `SingleChildRenderObjectWidget` backed by `RenderExpressiveScrollItem` (`RenderProxyBox`) wrapping its `child` in an internal `RepaintBoundary` and applying scale/opacity via `LayerHandle<TransformLayer>` and `LayerHandle<OpacityLayer>` directly in `paint()` — eliminating per-frame widget rebuilds, layout passes, and card/image re-rasterization during scroll while adding viewport culling and a center-deadzone fast path.
+  * Eliminated per-pixel `setState()` in `ExpressiveScrollbar` (`lib/src/scroll/expressive_scrollbar.dart`) by passing `controller` directly as `repaint` to `_CircularScrollIndicatorPainter`, isolating the indicator in a `RepaintBoundary`, and driving fade-in/out with `AnimationController` + `FadeTransition`.
+  * Consolidated `ExpressiveInteractiveSurface` (`lib/src/foundation/expressive_interactive_surface.dart`) animations with lazy `AnimationController` allocation (zero controllers allocated for resting list items) and cached child subtrees, fixing `_startMorph` state ordering so press shape morphs always animate smoothly from the previous state.
+  * Cached laid-out `TextPainter` instances in `ExpressiveCurvedText` (`lib/src/text/expressive_time_text.dart`) and wrapped its `CustomPaint` in a `RepaintBoundary`.
+  * Replaced `setState()` and `Opacity` in `ExpressiveScrollEdgeButton` (`lib/src/scroll/expressive_scroll_edge_button.dart`) with `ValueNotifier<double>` + `ValueListenableBuilder`, `RepaintBoundary`, and `FadeTransition`.
+  * Isolated `CustomPaint` in `RepaintBoundary` across indicators, charts, loading/confirmation rings, slider, and media player, and replaced animated `Opacity` in `ExpressivePicker` with `FadeTransition`.
+* **New `ExpressiveListView` Component**:
+  * Added `ExpressiveListView` (`lib/src/scroll/expressive_list_view.dart`, exported from `lib/expressive_wear_os.dart`) with default, `.builder`, and `.separated` constructors for lazy virtualized Wear OS lists with built-in `ExpressiveScrollItem` scaling/opacity and optional `ExpressiveScrollbar` + rotary crown support.
+* **Tests & Verification**:
+  * Added regression and coverage tests in `test/src/scroll/scroll_test.dart`, `test/src/foundation/foundation_test.dart`, and `test/src/text/text_test.dart`.
+  * Verified with **0** `dart analyze` issues and **119/119** passing tests at **99.43%** line coverage (`5081/5110` lines).
+
 ## 0.0.4
 
 * **Proportional `ExpressiveEdgeButtonSize` Widths & Vertical Layout**:

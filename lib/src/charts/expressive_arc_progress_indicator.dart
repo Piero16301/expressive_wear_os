@@ -166,9 +166,11 @@ class ExpressiveArcProgressIndicator extends StatelessWidget {
         overflowColor: overColor,
         trackColor: inactiveColor,
       );
-      final painted = CustomPaint(
-        painter: painter,
-        child: centerWidget != null ? Center(child: centerWidget) : null,
+      final painted = RepaintBoundary(
+        child: CustomPaint(
+          painter: painter,
+          child: centerWidget != null ? Center(child: centerWidget) : null,
+        ),
       );
       if (!size.isFinite) {
         return SizedBox.expand(

@@ -239,16 +239,13 @@ class _RotaryVelocityTracker {
 }
 
 class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   StreamSubscription<double>? _rotarySubscription;
   double _accumulatedHapticScroll = 0;
 
-  double _scrollPosition = 0;
-  double _maxScrollExtent = 0;
-  double _viewportDimension = 1;
-
-  bool _isVisible = false;
+  late final AnimationController _fadeController;
   Timer? _hideTimer;
+  bool _hadScrollSinceTimerStart = false;
 
   late final Ticker _ticker;
   double _targetOffset = 0;
@@ -285,11 +282,17 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
   @override
   void initState() {
     super.initState();
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
     _ticker = createTicker(_onTick);
     widget.controller.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _updateMetrics();
-      if (_maxScrollExtent > 0) {
+      if (mounted &&
+          widget.controller.hasClients &&
+          widget.controller.position.hasContentDimensions &&
+          widget.controller.position.maxScrollExtent > 0) {
         _showIndicator();
       }
     });
@@ -586,9 +589,16 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
     super.didUpdateWidget(oldWidget);
     if (widget.controller != oldWidget.controller) {
       _stopTicker();
+      _hideTimer?.cancel();
+      _hideTimer = null;
+      _hadScrollSinceTimerStart = false;
       oldWidget.controller.removeListener(_onScroll);
       widget.controller.addListener(_onScroll);
-      _updateMetrics();
+      if (widget.controller.hasClients &&
+          widget.controller.position.hasContentDimensions &&
+          widget.controller.position.maxScrollExtent > 0) {
+        _showIndicator();
+      }
     }
   }
 
@@ -598,6 +608,7 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
     widget.controller.removeListener(_onScroll);
     _hideTimer?.cancel();
     _flingTimer?.cancel();
+    _fadeController.dispose();
     _ticker.dispose();
     super.dispose();
   }
@@ -611,45 +622,46 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
         _overscrollHapticTriggered = false;
       }
     }
-    _updateMetrics();
     _showIndicator();
-  }
-
-  void _updateMetrics() {
-    if (widget.controller.hasClients) {
-      final position = widget.controller.position;
-      if (position.maxScrollExtent != _maxScrollExtent ||
-          position.pixels != _scrollPosition ||
-          position.viewportDimension != _viewportDimension) {
-        setState(() {
-          _scrollPosition = position.pixels;
-          _maxScrollExtent = position.maxScrollExtent;
-          _viewportDimension = position.viewportDimension;
-        });
-      }
-    }
   }
 
   void _showIndicator() {
     if (widget.hideIndicator || !_isRouteActive) return;
-    if (!_isVisible) {
-      setState(() {
-        _isVisible = true;
-      });
+    if (!widget.controller.hasClients) return;
+    final position = widget.controller.position;
+    if (!position.hasContentDimensions || position.maxScrollExtent <= 0) {
+      return;
     }
-    _hideTimer?.cancel();
-    _hideTimer = Timer(const Duration(milliseconds: 1500), () {
-      if (mounted) {
-        setState(() {
-          _isVisible = false;
-        });
-      }
-    });
+
+    if (_fadeController.status != AnimationStatus.forward &&
+        _fadeController.value < 1.0) {
+      _fadeController.forward();
+    }
+
+    if (_hideTimer == null) {
+      _hadScrollSinceTimerStart = false;
+      _hideTimer = Timer(const Duration(milliseconds: 1500), _onHideTimer);
+    } else {
+      _hadScrollSinceTimerStart = true;
+    }
+  }
+
+  void _onHideTimer() {
+    if (!mounted) {
+      _hideTimer = null;
+      return;
+    }
+    if (_hadScrollSinceTimerStart) {
+      _hadScrollSinceTimerStart = false;
+      _hideTimer = Timer(const Duration(milliseconds: 1500), _onHideTimer);
+      return;
+    }
+    _hideTimer = null;
+    _fadeController.reverse();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isScrollable = _maxScrollExtent > 0;
     final scheme = Theme.of(context).colorScheme;
     final roleColors = ExpressiveColors.resolve(
       scheme,
@@ -676,25 +688,24 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
           },
           child: widget.child,
         ),
-        if (isScrollable && !widget.hideIndicator)
+        if (!widget.hideIndicator)
           Positioned.fill(
             child: IgnorePointer(
-              child: AnimatedOpacity(
-                opacity: _isVisible ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 300),
-                child: CustomPaint(
-                  painter: _CircularScrollIndicatorPainter(
-                    scrollPosition: _scrollPosition,
-                    maxScrollExtent: _maxScrollExtent,
-                    viewportDimension: _viewportDimension,
-                    indicatorColor: resolvedIndicatorColor,
-                    backgroundColor: resolvedBackgroundColor,
-                    strokeWidth: widget.strokeWidth,
-                    marginRight: widget.marginRight,
-                    totalAngle: widget.totalAngle,
-                    minThumbFraction: widget.minThumbFraction,
-                    maxThumbFraction: widget.maxThumbFraction,
-                    indicatorGap: widget.indicatorGap,
+              child: FadeTransition(
+                opacity: _fadeController,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _CircularScrollIndicatorPainter(
+                      controller: widget.controller,
+                      indicatorColor: resolvedIndicatorColor,
+                      backgroundColor: resolvedBackgroundColor,
+                      strokeWidth: widget.strokeWidth,
+                      marginRight: widget.marginRight,
+                      totalAngle: widget.totalAngle,
+                      minThumbFraction: widget.minThumbFraction,
+                      maxThumbFraction: widget.maxThumbFraction,
+                      indicatorGap: widget.indicatorGap,
+                    ),
                   ),
                 ),
               ),
@@ -707,9 +718,7 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
 
 class _CircularScrollIndicatorPainter extends CustomPainter {
   const new({
-    required this.scrollPosition,
-    required this.maxScrollExtent,
-    required this.viewportDimension,
+    required this.controller,
     required this.indicatorColor,
     required this.backgroundColor,
     required this.strokeWidth,
@@ -718,11 +727,9 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
     required this.minThumbFraction,
     required this.maxThumbFraction,
     required this.indicatorGap,
-  });
+  }) : super(repaint: controller);
 
-  final double scrollPosition;
-  final double maxScrollExtent;
-  final double viewportDimension;
+  final ScrollController controller;
   final Color indicatorColor;
   final Color backgroundColor;
   final double strokeWidth;
@@ -734,6 +741,18 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (controller.positions.length != 1) return;
+    final position = controller.position;
+    if (!position.hasContentDimensions || !position.hasViewportDimension) {
+      return;
+    }
+
+    final maxScrollExtent = position.maxScrollExtent;
+    if (maxScrollExtent <= 0) return;
+
+    final scrollPosition = position.pixels;
+    final viewportDimension = position.viewportDimension;
+
     final center = Offset(size.width / 2, size.height / 2);
     final radius = max<double>(
       0,
@@ -766,9 +785,7 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
       sweepAngle * maxThumbFraction,
     );
 
-    final scrollRatio = maxScrollExtent > 0
-        ? (scrollPosition / maxScrollExtent).clamp(0.0, 1.0)
-        : 0.0;
+    final scrollRatio = (scrollPosition / maxScrollExtent).clamp(0.0, 1.0);
 
     final movableSweepAngle = sweepAngle - indicatorSweepAngle;
     final indicatorStartAngle = startAngle + (movableSweepAngle * scrollRatio);
@@ -813,14 +830,14 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CircularScrollIndicatorPainter oldDelegate) {
-    return oldDelegate.scrollPosition != scrollPosition ||
-        oldDelegate.maxScrollExtent != maxScrollExtent ||
-        oldDelegate.viewportDimension != viewportDimension ||
+    return oldDelegate.controller != controller ||
         oldDelegate.indicatorColor != indicatorColor ||
         oldDelegate.backgroundColor != backgroundColor ||
         oldDelegate.strokeWidth != strokeWidth ||
         oldDelegate.marginRight != marginRight ||
         oldDelegate.totalAngle != totalAngle ||
+        oldDelegate.minThumbFraction != minThumbFraction ||
+        oldDelegate.maxThumbFraction != maxThumbFraction ||
         oldDelegate.indicatorGap != indicatorGap;
   }
 }

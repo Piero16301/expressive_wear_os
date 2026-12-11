@@ -125,19 +125,21 @@ class _ExpressiveLoadingButtonState extends State<ExpressiveLoadingButton>
                     child: widget.icon ?? Icon(widget.iconData),
                   ),
                 if (widget.loading)
-                  AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, _) {
-                      return CustomPaint(
-                        size: Size.square(ringSize),
-                        painter: _LoadingRingPainter(
-                          color: colors.accent,
-                          trackColor: colors.accent.withValues(alpha: 0.22),
-                          rotation: _controller.value * 2 * math.pi,
-                          progress: widget.progress,
-                        ),
-                      );
-                    },
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) {
+                        return CustomPaint(
+                          size: Size.square(ringSize),
+                          painter: _LoadingRingPainter(
+                            color: colors.accent,
+                            trackColor: colors.accent.withValues(alpha: 0.22),
+                            rotation: _controller.value * 2 * math.pi,
+                            progress: widget.progress,
+                          ),
+                        );
+                      },
+                    ),
                   ),
               ],
             ),

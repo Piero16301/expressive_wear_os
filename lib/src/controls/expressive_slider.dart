@@ -162,14 +162,16 @@ class ExpressiveSlider extends StatelessWidget {
                             handleHorizontal(d.localPosition.dx),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 18),
-                          child: CustomPaint(
-                            size: Size(constraints.maxWidth, 16),
-                            painter: _SliderTrackPainter(
-                              fraction: fraction,
-                              segments: segments,
-                              activeColor: activeBarColor,
-                              inactiveColor: inactiveBarColor,
-                              dividerColor: colors.container,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              size: Size(constraints.maxWidth, 16),
+                              painter: _SliderTrackPainter(
+                                fraction: fraction,
+                                segments: segments,
+                                activeColor: activeBarColor,
+                                inactiveColor: inactiveBarColor,
+                                dividerColor: colors.container,
+                              ),
                             ),
                           ),
                         ),

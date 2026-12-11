@@ -158,17 +158,19 @@ class _ExpressiveConfirmationOverlayState
               ),
             ),
             if (widget.type == ExpressiveConfirmationType.latency)
-              AnimatedBuilder(
-                animation: _spinController,
-                builder: (context, _) {
-                  return CustomPaint(
-                    size: const Size.square(84),
-                    painter: _ConfirmationRingPainter(
-                      color: scheme.primary,
-                      angle: _spinController.value * 2 * math.pi,
-                    ),
-                  );
-                },
+              RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _spinController,
+                  builder: (context, _) {
+                    return CustomPaint(
+                      size: const Size.square(84),
+                      painter: _ConfirmationRingPainter(
+                        color: scheme.primary,
+                        angle: _spinController.value * 2 * math.pi,
+                      ),
+                    );
+                  },
+                ),
               ),
           ],
         ),
@@ -308,17 +310,19 @@ class _ExpressiveOpenOnPhoneOverlayState
                       ),
                     ),
                   ),
-                  AnimatedBuilder(
-                    animation: _spinController,
-                    builder: (context, _) {
-                      return CustomPaint(
-                        size: const Size.square(88),
-                        painter: _ConfirmationRingPainter(
-                          color: accent,
-                          angle: _spinController.value * 2 * math.pi,
-                        ),
-                      );
-                    },
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _spinController,
+                      builder: (context, _) {
+                        return CustomPaint(
+                          size: const Size.square(88),
+                          painter: _ConfirmationRingPainter(
+                            color: accent,
+                            angle: _spinController.value * 2 * math.pi,
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),

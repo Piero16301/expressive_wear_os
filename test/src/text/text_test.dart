@@ -135,6 +135,22 @@ void main() {
         );
         await tester.pump();
       }
+
+      // ExpressiveCurvedText isolates its CustomPaint inside a RepaintBoundary
+      // and handles empty text cleanly.
+      expect(
+        find.descendant(
+          of: find.byType(ExpressiveCurvedText),
+          matching: find.byType(RepaintBoundary),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        wrapWatchApp(const ExpressiveCurvedText(text: '')),
+      );
+      await tester.pump();
+      expect(find.byType(ExpressiveCurvedText), findsOneWidget);
     });
   });
 }

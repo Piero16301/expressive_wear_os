@@ -16,7 +16,7 @@ enum ExpressiveCurvedTextPlacement {
 
 /// Draws text along a circular arc matching the Wear OS Material 3 Expressive
 /// `arcLarge`, `arcMedium`, and `arcSmall` typography tokens.
-class ExpressiveCurvedText extends StatelessWidget {
+class ExpressiveCurvedText extends StatefulWidget {
   const new({
     required this.text,
     this.placement = ExpressiveCurvedTextPlacement.top,
@@ -48,64 +48,41 @@ class ExpressiveCurvedText extends StatelessWidget {
   final double inset;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final tokens = ExpressiveWearTheme.of(context);
-    final baseStyle =
-        style ??
-        (placement == ExpressiveCurvedTextPlacement.top
-            ? tokens.typography.arcMedium
-            : tokens.typography.arcMediumBottom);
-    final resolvedStyle = baseStyle.copyWith(color: color ?? scheme.onSurface);
-
-    return IgnorePointer(
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: _CurvedTextPainter(
-          text: text,
-          style: resolvedStyle,
-          placement: placement,
-          inset: inset,
-          backgroundColor: backgroundColor,
-          backgroundPadding: backgroundPadding,
-        ),
-      ),
-    );
-  }
+  State<ExpressiveCurvedText> createState() => _ExpressiveCurvedTextState();
 }
 
-class _CurvedTextPainter extends CustomPainter {
-  const new({
-    required this.text,
-    required this.style,
-    required this.placement,
-    required this.inset,
-    this.backgroundColor,
-    this.backgroundPadding = const EdgeInsets.symmetric(
-      horizontal: 6,
-      vertical: 2,
-    ),
-  });
+class _ExpressiveCurvedTextState extends State<ExpressiveCurvedText> {
+  String? _cachedText;
+  TextStyle? _cachedStyle;
+  List<TextPainter> _cachedPainters = const [];
+  double _cachedTotalWidth = 0;
+  double _cachedMaxCharHeight = 0;
 
-  final String text;
-  final TextStyle style;
-  final ExpressiveCurvedTextPlacement placement;
-  final double inset;
-  final Color? backgroundColor;
-  final EdgeInsets backgroundPadding;
+  void _disposePainters() {
+    for (final tp in _cachedPainters) {
+      tp.dispose();
+    }
+    _cachedPainters = const [];
+  }
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (text.isEmpty) return;
-    final radius = math.min(size.width, size.height) / 2 - inset;
-    if (radius <= 0) return;
+  void _ensureLaidOut(String text, TextStyle style) {
+    if (_cachedText == text && _cachedStyle == style) return;
+    _disposePainters();
 
-    final center = Offset(size.width / 2, size.height / 2);
+    _cachedText = text;
+    _cachedStyle = style;
+
+    if (text.isEmpty) {
+      _cachedTotalWidth = 0;
+      _cachedMaxCharHeight = 0;
+      return;
+    }
+
     final letterSpacing = style.letterSpacing ?? 0;
-
     final painters = <TextPainter>[];
     var totalWidth = 0.0;
     var maxCharHeight = 0.0;
+
     for (final rune in text.runes) {
       final char = String.fromCharCode(rune);
       final tp = TextPainter(
@@ -121,6 +98,88 @@ class _CurvedTextPainter extends CustomPainter {
     if (painters.isNotEmpty) {
       totalWidth -= letterSpacing;
     }
+
+    _cachedPainters = painters;
+    _cachedTotalWidth = totalWidth;
+    _cachedMaxCharHeight = maxCharHeight;
+  }
+
+  @override
+  void dispose() {
+    _disposePainters();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tokens = ExpressiveWearTheme.of(context);
+    final baseStyle =
+        widget.style ??
+        (widget.placement == ExpressiveCurvedTextPlacement.top
+            ? tokens.typography.arcMedium
+            : tokens.typography.arcMediumBottom);
+    final resolvedStyle = baseStyle.copyWith(
+      color: widget.color ?? scheme.onSurface,
+    );
+
+    _ensureLaidOut(widget.text, resolvedStyle);
+
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _CurvedTextPainter(
+            text: widget.text,
+            style: resolvedStyle,
+            painters: _cachedPainters,
+            totalWidth: _cachedTotalWidth,
+            maxCharHeight: _cachedMaxCharHeight,
+            placement: widget.placement,
+            inset: widget.inset,
+            backgroundColor: widget.backgroundColor,
+            backgroundPadding: widget.backgroundPadding,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CurvedTextPainter extends CustomPainter {
+  const new({
+    required this.text,
+    required this.style,
+    required this.painters,
+    required this.totalWidth,
+    required this.maxCharHeight,
+    required this.placement,
+    required this.inset,
+    this.backgroundColor,
+    this.backgroundPadding = const EdgeInsets.symmetric(
+      horizontal: 6,
+      vertical: 2,
+    ),
+  });
+
+  final String text;
+  final TextStyle style;
+  final List<TextPainter> painters;
+  final double totalWidth;
+  final double maxCharHeight;
+  final ExpressiveCurvedTextPlacement placement;
+  final double inset;
+  final Color? backgroundColor;
+  final EdgeInsets backgroundPadding;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (text.isEmpty || painters.isEmpty) return;
+    final radius = math.min(size.width, size.height) / 2 - inset;
+    if (radius <= 0) return;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final letterSpacing = style.letterSpacing ?? 0;
 
     final isTop = placement == ExpressiveCurvedTextPlacement.top;
 

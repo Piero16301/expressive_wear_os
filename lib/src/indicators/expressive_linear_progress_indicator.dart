@@ -73,13 +73,15 @@ class ExpressiveLinearProgressIndicator extends StatelessWidget {
       return SizedBox(
         height: barHeight,
         width: double.infinity,
-        child: CustomPaint(
-          painter: _LinearProgressPainter(
-            progress: v,
-            gap: gap,
-            showStopIndicator: showStopIndicator,
-            indicatorColor: activeColor,
-            trackColor: inactiveColor,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _LinearProgressPainter(
+              progress: v,
+              gap: gap,
+              showStopIndicator: showStopIndicator,
+              indicatorColor: activeColor,
+              trackColor: inactiveColor,
+            ),
           ),
         ),
       );

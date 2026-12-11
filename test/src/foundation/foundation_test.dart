@@ -280,6 +280,106 @@ void main() {
       expect(longPressed, isTrue);
     });
 
+    testWidgets(
+      'ExpressiveInteractiveSurface animates press morph without rebuilding '
+      'child',
+      (tester) async {
+        var childBuilds = 0;
+        var bgColor = Colors.purple;
+
+        await tester.pumpWidget(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return wrapWatchApp(
+                Center(
+                  child: ExpressiveInteractiveSurface(
+                    backgroundColor: bgColor,
+                    foregroundColor: Colors.white,
+                    radius: 26,
+                    pressedRadius: 12,
+                    onTap: () => setState(() => bgColor = Colors.teal),
+                    child: Builder(
+                      builder: (context) {
+                        childBuilds++;
+                        return const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text('Morph'),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(childBuilds, equals(1));
+
+        final center = tester.getCenter(find.text('Morph'));
+        final gesture = await tester.startGesture(center);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+
+        // While pressed, shape morphs toward pressedRadius (12) and scale < 1.
+        final materialWhilePressed = tester.widget<Material>(
+          find
+              .descendant(
+                of: find.byType(ExpressiveInteractiveSurface),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final pressedBorder =
+            materialWhilePressed.shape! as ExpressiveRoundedBorder;
+        expect(pressedBorder.radius, lessThan(26));
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        // Tap to trigger backgroundColor morph via didUpdateWidget and pump
+        // mid-animation so _currentColor/_currentShape interpolation runs.
+        await tester.tap(find.text('Morph'));
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pumpAndSettle();
+
+        // After release and color change, child only rebuilt on parent
+        // setState (2 taps), never during animation ticks.
+        expect(childBuilds, equals(3));
+
+        // Changing backgroundColor on a fresh resting surface triggers
+        // _startMorph from didUpdateWidget when _morphController is null.
+        await tester.pumpWidget(
+          wrapWatchApp(
+            const Center(
+              child: ExpressiveInteractiveSurface(
+                key: ValueKey('resting_morph'),
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+                radius: 26,
+                child: Text('Rest'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpWidget(
+          wrapWatchApp(
+            const Center(
+              child: ExpressiveInteractiveSurface(
+                key: ValueKey('resting_morph'),
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                radius: 18,
+                child: Text('Rest'),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+      },
+    );
+
     testWidgets('ExpressiveRotaryListener emits steps and respects focus', (
       tester,
     ) async {

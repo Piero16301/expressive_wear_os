@@ -1,6 +1,6 @@
 name: expressive_wear_os
 description: A modern Flutter design system providing Material 3 Expressive components, spring motions, tactile feedback, and unified theme styles for WearOS
-version: 0.0.4
+version: 0.1.0
 homepage: https://github.com/Piero16301/expressive_wear_os
 repository: https://github.com/Piero16301/expressive_wear_os
 issue_tracker: https://github.com/Piero16301/expressive_wear_os/issues
@@ -15,9 +15,9 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  hugeicons: ^4.4.0
+  hugeicons: ^4.5.0
   intl: ^0.20.3
-  material_ui: ^1.12.0
+  material_ui: ^1.13.0
   meta: ^1.19.0
   plugin_platform_interface: ^2.1.8
 

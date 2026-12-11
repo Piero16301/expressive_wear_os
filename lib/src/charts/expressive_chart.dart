@@ -190,29 +190,31 @@ class ExpressiveChart extends StatelessWidget {
     );
 
     Widget buildPlot(double factor) {
-      return CustomPaint(
-        painter: type == ExpressiveChartType.bar
-            ? _BarChartPainter(
-                entries: entries,
-                maxValue: safeMax,
-                progress: factor,
-                barColor: primaryStroke,
-                highlightColor: activeHighlight,
-                mutedColor: inactiveBar,
-                gridColor: effectiveGrid,
-                showGridLines: showGridLines,
-                gridCount: displayYAxis ? yAxisLabels!.length : 3,
-              )
-            : _LineChartPainter(
-                entries: entries,
-                maxValue: safeMax,
-                progress: factor,
-                lineColor: primaryStroke,
-                highlightColor: activeHighlight,
-                gridColor: effectiveGrid,
-                showGridLines: showGridLines,
-                gridCount: displayYAxis ? yAxisLabels!.length : 3,
-              ),
+      return RepaintBoundary(
+        child: CustomPaint(
+          painter: type == ExpressiveChartType.bar
+              ? _BarChartPainter(
+                  entries: entries,
+                  maxValue: safeMax,
+                  progress: factor,
+                  barColor: primaryStroke,
+                  highlightColor: activeHighlight,
+                  mutedColor: inactiveBar,
+                  gridColor: effectiveGrid,
+                  showGridLines: showGridLines,
+                  gridCount: displayYAxis ? yAxisLabels!.length : 3,
+                )
+              : _LineChartPainter(
+                  entries: entries,
+                  maxValue: safeMax,
+                  progress: factor,
+                  lineColor: primaryStroke,
+                  highlightColor: activeHighlight,
+                  gridColor: effectiveGrid,
+                  showGridLines: showGridLines,
+                  gridCount: displayYAxis ? yAxisLabels!.length : 3,
+                ),
+        ),
       );
     }
 

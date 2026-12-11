@@ -88,41 +88,142 @@ class ExpressiveInteractiveSurface extends StatefulWidget {
 
 class _ExpressiveInteractiveSurfaceState
     extends State<ExpressiveInteractiveSurface>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _scaleController;
+    with TickerProviderStateMixin {
+  AnimationController? _scaleController;
+  AnimationController? _morphController;
+  ColorTween? _colorTween;
+  ShapeBorderTween? _shapeTween;
   bool _pressed = false;
 
   bool get _isInteractive =>
       widget.enabled && (widget.onTap != null || widget.onLongPress != null);
 
   @override
-  void initState() {
-    super.initState();
-    _scaleController = AnimationController.unbounded(vsync: this, value: 1);
+  void dispose() {
+    _scaleController?.dispose();
+    _morphController?.dispose();
+    super.dispose();
   }
 
-  @override
-  void dispose() {
-    _scaleController.dispose();
-    super.dispose();
+  ShapeBorder _targetShape({required bool pressed}) {
+    final targetRadius = pressed && _isInteractive
+        ? (widget.pressedRadius ?? widget.radius)
+        : widget.radius;
+    return ExpressiveRoundedBorder(
+      radius: targetRadius,
+      side: widget.borderSide ?? BorderSide.none,
+    );
+  }
+
+  Color _currentColor() {
+    final controller = _morphController;
+    final tween = _colorTween;
+    if (controller == null || tween == null) {
+      return widget.backgroundColor;
+    }
+    final t = Curves.easeOutCubic.transform(controller.value);
+    return tween.transform(t) ?? widget.backgroundColor;
+  }
+
+  ShapeBorder _currentShape() {
+    final controller = _morphController;
+    final tween = _shapeTween;
+    if (controller == null || tween == null) {
+      return _targetShape(pressed: _pressed);
+    }
+    final t = Curves.easeOutCubic.transform(controller.value);
+    return tween.transform(t) ?? _targetShape(pressed: _pressed);
+  }
+
+  AnimationController _ensureScaleController() {
+    return _scaleController ??= AnimationController.unbounded(
+      vsync: this,
+      value: 1,
+    );
+  }
+
+  bool _startMorph({
+    required Color targetColor,
+    required ShapeBorder targetShape,
+    Color? fallbackBeginColor,
+    ShapeBorder? fallbackBeginShape,
+  }) {
+    final beginColor = _morphController != null
+        ? _currentColor()
+        : (fallbackBeginColor ?? _currentColor());
+    final beginShape = _morphController != null
+        ? _currentShape()
+        : (fallbackBeginShape ?? _currentShape());
+    if (beginColor == targetColor && beginShape == targetShape) {
+      return false;
+    }
+    final morphDuration = ExpressiveWearTheme.of(context)
+        .motion
+        .shapeMorphDuration;
+    final created = _morphController == null;
+    final controller = _morphController ??= AnimationController(
+      vsync: this,
+      duration: morphDuration,
+    )..duration = morphDuration;
+    _colorTween = ColorTween(begin: beginColor, end: targetColor);
+    _shapeTween = ShapeBorderTween(begin: beginShape, end: targetShape);
+    controller.forward(from: 0);
+    return created;
   }
 
   void _animateScale(double target) {
     final motion = ExpressiveWearTheme.of(context).motion;
+    final controller = _ensureScaleController();
     final simulation = SpringSimulation(
       motion.fastSpatial,
-      _scaleController.value,
+      controller.value,
       target,
-      _scaleController.velocity,
+      controller.velocity,
     );
-    _scaleController.animateWith(simulation);
+    controller.animateWith(simulation);
   }
 
   void _setPressed(bool value) {
     if (_pressed == value) return;
-    setState(() => _pressed = value);
+    final scaleCreated = _scaleController == null;
+    final morphCreated = _startMorph(
+      targetColor: widget.backgroundColor,
+      targetShape: _targetShape(pressed: value),
+    );
+    _pressed = value;
     final motion = ExpressiveWearTheme.of(context).motion;
     _animateScale(value ? motion.pressedScale : 1.0);
+    if (scaleCreated || morphCreated) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ExpressiveInteractiveSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final wasInteractive =
+        oldWidget.enabled &&
+        (oldWidget.onTap != null || oldWidget.onLongPress != null);
+    final shapeChanged =
+        oldWidget.radius != widget.radius ||
+        oldWidget.pressedRadius != widget.pressedRadius ||
+        oldWidget.borderSide != widget.borderSide ||
+        wasInteractive != _isInteractive;
+    if (oldWidget.backgroundColor != widget.backgroundColor || shapeChanged) {
+      final oldRadius = _pressed && wasInteractive
+          ? (oldWidget.pressedRadius ?? oldWidget.radius)
+          : oldWidget.radius;
+      final oldShape = ExpressiveRoundedBorder(
+        radius: oldRadius,
+        side: oldWidget.borderSide ?? BorderSide.none,
+      );
+      _startMorph(
+        targetColor: widget.backgroundColor,
+        targetShape: _targetShape(pressed: _pressed),
+        fallbackBeginColor: oldWidget.backgroundColor,
+        fallbackBeginShape: oldShape,
+      );
+    }
   }
 
   void _handleTap() {
@@ -147,17 +248,7 @@ class _ExpressiveInteractiveSurfaceState
 
   @override
   Widget build(BuildContext context) {
-    final morphDuration = ExpressiveWearTheme.of(context)
-        .motion
-        .shapeMorphDuration;
-
-    final targetRadius = _pressed && _isInteractive
-        ? (widget.pressedRadius ?? widget.radius)
-        : widget.radius;
-    final targetShape = ExpressiveRoundedBorder(
-      radius: targetRadius,
-      side: widget.borderSide ?? BorderSide.none,
-    );
+    final targetShape = _targetShape(pressed: _pressed);
 
     var content = widget.child;
     if (widget.padding != null) {
@@ -172,66 +263,63 @@ class _ExpressiveInteractiveSurfaceState
       ),
     );
 
+    Widget buildMaterial(Color color, ShapeBorder shape, Widget? child) {
+      return Container(
+        width: widget.width,
+        height: widget.height,
+        constraints: widget.constraints,
+        child: Material(
+          color: color,
+          shape: shape,
+          animationDuration: Duration.zero,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: shape,
+            splashColor: widget.foregroundColor.withValues(alpha: 0.14),
+            highlightColor: widget.foregroundColor.withValues(alpha: 0.08),
+            onTap: _isInteractive && widget.onTap != null ? _handleTap : null,
+            onLongPress: _isInteractive && widget.onLongPress != null
+                ? _handleLongPress
+                : null,
+            child: child,
+          ),
+        ),
+      );
+    }
+
+    final morphController = _morphController;
+    final surface = morphController != null
+        ? AnimatedBuilder(
+            animation: morphController,
+            builder: (context, child) =>
+                buildMaterial(_currentColor(), _currentShape(), child),
+            child: content,
+          )
+        : buildMaterial(widget.backgroundColor, targetShape, content);
+
+    final listener = Listener(
+      onPointerDown: _isInteractive ? (_) => _setPressed(true) : null,
+      onPointerUp: _isInteractive ? (_) => _setPressed(false) : null,
+      onPointerCancel: _isInteractive ? (_) => _setPressed(false) : null,
+      child: surface,
+    );
+
+    final scaleController = _scaleController;
+    final scaled = scaleController != null
+        ? AnimatedBuilder(
+            animation: scaleController,
+            builder: (context, child) =>
+                Transform.scale(scale: scaleController.value, child: child),
+            child: listener,
+          )
+        : listener;
+
     return Semantics(
       button: widget.isButton,
       enabled: _isInteractive,
       selected: widget.selected,
       label: widget.semanticLabel,
-      child: AnimatedBuilder(
-        animation: _scaleController,
-        builder: (context, child) {
-          return Transform.scale(scale: _scaleController.value, child: child);
-        },
-        child: Listener(
-          onPointerDown: _isInteractive ? (_) => _setPressed(true) : null,
-          onPointerUp: _isInteractive ? (_) => _setPressed(false) : null,
-          onPointerCancel: _isInteractive ? (_) => _setPressed(false) : null,
-          child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: widget.backgroundColor),
-            duration: morphDuration,
-            curve: Curves.easeOutCubic,
-            builder: (context, color, child) {
-              return TweenAnimationBuilder<ShapeBorder?>(
-                tween: ShapeBorderTween(end: targetShape),
-                duration: morphDuration,
-                curve: Curves.easeOutCubic,
-                builder: (context, shape, _) {
-                  final resolvedShape = shape ?? targetShape;
-                  return Container(
-                    width: widget.width,
-                    height: widget.height,
-                    constraints: widget.constraints,
-                    child: Material(
-                      color: color ?? widget.backgroundColor,
-                      shape: resolvedShape,
-                      animationDuration: Duration.zero,
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        customBorder: resolvedShape,
-                        splashColor: widget.foregroundColor.withValues(
-                          alpha: 0.14,
-                        ),
-                        highlightColor: widget.foregroundColor.withValues(
-                          alpha: 0.08,
-                        ),
-                        onTap: _isInteractive && widget.onTap != null
-                            ? _handleTap
-                            : null,
-                        onLongPress:
-                            _isInteractive && widget.onLongPress != null
-                            ? _handleLongPress
-                            : null,
-                        child: child,
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
-            child: content,
-          ),
-        ),
-      ),
+      child: scaled,
     );
   }
 }

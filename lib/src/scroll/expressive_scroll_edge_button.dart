@@ -123,7 +123,7 @@ class ExpressiveScrollEdgeButton extends StatefulWidget {
 
 class _ExpressiveScrollEdgeButtonState
     extends State<ExpressiveScrollEdgeButton> {
-  double _progress = 0;
+  final ValueNotifier<double> _progress = ValueNotifier<double>(0);
 
   @override
   void initState() {
@@ -145,6 +145,7 @@ class _ExpressiveScrollEdgeButtonState
   @override
   void dispose() {
     widget.controller.removeListener(_updateProgress);
+    _progress.dispose();
     super.dispose();
   }
 
@@ -163,66 +164,87 @@ class _ExpressiveScrollEdgeButtonState
       next = (1.0 - (extentAfter / distance)).clamp(0.0, 1.0);
     }
 
-    if ((next - _progress).abs() > 0.002) {
-      setState(() => _progress = next);
+    if ((next - _progress.value).abs() > 0.002) {
+      _progress.value = next;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_progress <= 0.02) {
-      return const SizedBox.shrink();
-    }
+    final resolvedForeground =
+        widget.foregroundColor ??
+        ExpressiveColors.of(
+          context,
+          role: widget.role,
+          variant: widget.variant,
+          enabled: widget.enabled,
+        ).content;
 
-    // Linear scale so the button's rendered height (`size.height * scale`)
-    // matches the exact space opening beneath the last list item.
-    final scale = _progress;
-    // Hide label/icon while very small; fade it in as the button grows while
-    // keeping the button container 100% opaque.
-    final contentOpacity = ((scale - 0.45) / 0.30).clamp(0.0, 1.0);
-    final isInteractive = _progress > 0.3;
+    return RepaintBoundary(
+      child: ValueListenableBuilder<double>(
+        valueListenable: _progress,
+        builder: (context, progress, _) {
+          if (progress <= 0.02) {
+            return const SizedBox.shrink();
+          }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: IgnorePointer(
-          ignoring: !isInteractive,
-          child: Transform.scale(
-            scale: scale,
-            alignment: Alignment.bottomCenter,
-            child: ExpressiveEdgeButton(
-              label: widget.label,
-              icon: widget.icon != null
-                  ? Opacity(opacity: contentOpacity, child: widget.icon)
-                  : null,
-              iconData: widget.icon == null ? widget.iconData : null,
-              onPressed: widget.onPressed,
-              onLongPress: widget.onLongPress,
-              variant: widget.variant,
-              role: widget.role,
-              size: widget.size,
-              direction: widget.direction,
-              width: widget.width,
-              enabled: widget.enabled,
-              backgroundColor: widget.backgroundColor,
-              foregroundColor:
-                  (widget.foregroundColor ??
-                          ExpressiveColors.of(
-                            context,
-                            role: widget.role,
-                            variant: widget.variant,
-                            enabled: widget.enabled,
-                          ).content)
-                      .withValues(alpha: contentOpacity),
-              borderSide: widget.borderSide,
-              labelStyle: widget.labelStyle,
-              iconSize: widget.iconSize,
-              semanticLabel: widget.semanticLabel,
-              hapticFeedback: widget.hapticFeedback,
+          // Linear scale so the button's rendered height
+          // (`size.height * scale`) matches the exact space opening beneath the
+          // last list item.
+          final scale = progress;
+          // Hide label/icon while very small; fade it in as the button grows
+          // while keeping the button container 100% opaque.
+          final contentOpacity = ((scale - 0.45) / 0.30).clamp(0.0, 1.0);
+          final isInteractive = progress > 0.3;
+
+          final Widget? effectiveIcon;
+          if (widget.icon == null) {
+            effectiveIcon = null;
+          } else if (contentOpacity >= 1.0) {
+            effectiveIcon = widget.icon;
+          } else {
+            effectiveIcon = FadeTransition(
+              opacity: AlwaysStoppedAnimation<double>(contentOpacity),
+              child: widget.icon,
+            );
+          }
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: IgnorePointer(
+                ignoring: !isInteractive,
+                child: Transform.scale(
+                  scale: scale,
+                  alignment: Alignment.bottomCenter,
+                  child: ExpressiveEdgeButton(
+                    label: widget.label,
+                    icon: effectiveIcon,
+                    iconData: widget.icon == null ? widget.iconData : null,
+                    onPressed: widget.onPressed,
+                    onLongPress: widget.onLongPress,
+                    variant: widget.variant,
+                    role: widget.role,
+                    size: widget.size,
+                    direction: widget.direction,
+                    width: widget.width,
+                    enabled: widget.enabled,
+                    backgroundColor: widget.backgroundColor,
+                    foregroundColor: resolvedForeground.withValues(
+                      alpha: contentOpacity,
+                    ),
+                    borderSide: widget.borderSide,
+                    labelStyle: widget.labelStyle,
+                    iconSize: widget.iconSize,
+                    semanticLabel: widget.semanticLabel,
+                    hapticFeedback: widget.hapticFeedback,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

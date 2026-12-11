@@ -78,16 +78,18 @@ class ExpressiveLevelIndicator extends StatelessWidget {
 
     Widget buildArc(double v) {
       return IgnorePointer(
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _LevelIndicatorPainter(
-            value: v,
-            sweepDegrees: sizePreset.sweepDegrees,
-            strokeWidth: strokeWidth,
-            margin: margin,
-            onLeftEdge: onLeftEdge,
-            indicatorColor: activeColor,
-            trackColor: inactiveColor,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _LevelIndicatorPainter(
+              value: v,
+              sweepDegrees: sizePreset.sweepDegrees,
+              strokeWidth: strokeWidth,
+              margin: margin,
+              onLeftEdge: onLeftEdge,
+              indicatorColor: activeColor,
+              trackColor: inactiveColor,
+            ),
           ),
         ),
       );

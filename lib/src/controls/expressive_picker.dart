@@ -846,8 +846,10 @@ class _ExpressiveDatePickerState extends State<ExpressiveDatePicker> {
                                   offset: Offset(dx, 0),
                                   child: Transform.scale(
                                     scale: scale,
-                                    child: Opacity(
-                                      opacity: opacity.clamp(0.0, 1.0),
+                                    child: FadeTransition(
+                                      opacity: AlwaysStoppedAnimation<double>(
+                                        opacity.clamp(0.0, 1.0),
+                                      ),
                                       child: child,
                                     ),
                                   ),

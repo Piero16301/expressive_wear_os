@@ -151,6 +151,33 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(ExpressiveCurvedText), findsOneWidget);
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const ExpressiveCurvedText(
+            text: '12:00',
+            backgroundColor: Colors.red,
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const ExpressiveCurvedText(
+            text: '12:00',
+            backgroundColor: Colors.blue,
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const ExpressiveCurvedText(
+            text: '12:00',
+            backgroundColor: Colors.blue,
+            backgroundPadding: EdgeInsets.all(8),
+          ),
+        ),
+      );
+      await tester.pump();
     });
   });
 }

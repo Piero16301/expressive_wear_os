@@ -112,6 +112,11 @@ class _ButtonsShowcasePageState extends State<ButtonsShowcasePage> {
                 onPressed: () {},
               ),
               const SizedBox(height: 8),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 6),
+                child: ExpressiveLinearProgressIndicator.indeterminate(),
+              ),
+              const SizedBox(height: 8),
               ExpressiveImageButton(
                 image: widget.img,
                 label: 'Morning Mix',

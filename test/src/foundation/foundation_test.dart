@@ -955,6 +955,45 @@ void main() {
         await tester.pumpWidget(wrapWatchApp(const SizedBox.shrink()));
         await tester.pump();
         await g2.up();
+
+        // Update backgroundColor while pressed, then reparent GlobalKey while
+        // pressed so post-frame callback runs while still mounted.
+        final surfKey = GlobalKey();
+        Widget buildKeyedSurface({
+          required Color bg,
+          required bool inContainer,
+        }) {
+          final surface = ExpressiveInteractiveSurface(
+            key: surfKey,
+            backgroundColor: bg,
+            foregroundColor: Colors.white,
+            radius: ExpressiveShapes.full,
+            pressedRadius: 12,
+            onTap: () {},
+            child: const Text('KeyedSurface'),
+          );
+          return wrapWatchApp(
+            Center(
+              child: inContainer
+                  ? ColoredBox(color: Colors.black, child: surface)
+                  : surface,
+            ),
+          );
+        }
+
+        await tester.pumpWidget(
+          buildKeyedSurface(bg: Colors.blue, inContainer: false),
+        );
+        await tester.pumpAndSettle();
+        final g3 = await tester.startGesture(
+          tester.getCenter(find.text('KeyedSurface')),
+        );
+        await tester.pump(const Duration(milliseconds: 30));
+        await tester.pumpWidget(
+          buildKeyedSurface(bg: Colors.green, inContainer: true),
+        );
+        await tester.pumpAndSettle();
+        await g3.up();
       },
     );
   });

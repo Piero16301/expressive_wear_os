@@ -80,6 +80,139 @@ void main() {
       await tester.pump(const Duration(milliseconds: 30));
     });
 
+    testWidgets('ExpressiveLinearProgressIndicator indeterminate mode animates '
+        'and transitions cleanly', (tester) async {
+      // Default constructor without progress & non-const .indeterminate().
+      final nonConstIndeterminate =
+          // Non-const call exercises runtime constructor coverage.
+          // ignore: prefer_const_constructors
+          ExpressiveLinearProgressIndicator.indeterminate(
+            sizePreset: ExpressiveLinearProgressSize.large,
+          );
+      await tester.pumpWidget(
+        wrapWatchApp(
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const ExpressiveLinearProgressIndicator(semanticLabel: 'Loading'),
+              const SizedBox(height: 8),
+              nonConstIndeterminate,
+            ],
+          ),
+        ),
+      );
+
+      final widgets = tester
+          .widgetList<ExpressiveLinearProgressIndicator>(
+            find.byType(ExpressiveLinearProgressIndicator),
+          )
+          .toList();
+      expect(widgets, hasLength(2));
+      expect(widgets[0].isIndeterminate, isTrue);
+      expect(widgets[1].isIndeterminate, isTrue);
+      expect(widgets[1].showStopIndicator, isFalse);
+
+      // Advance through multiple phases of the 1800ms indeterminate sweep.
+      for (final deltaMs in [0, 300, 400, 500, 400, 200]) {
+        await tester.pump(Duration(milliseconds: deltaMs));
+      }
+
+      // Static / disabled indeterminate variants settle with no active ticker,
+      // and re-enabling restarts the repeating animation.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ExpressiveLinearProgressIndicator.indeterminate(animate: false),
+              SizedBox(height: 8),
+              ExpressiveLinearProgressIndicator.indeterminate(enabled: false),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ExpressiveLinearProgressIndicator), findsNWidgets(2));
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ExpressiveLinearProgressIndicator.indeterminate(),
+              SizedBox(height: 8),
+              ExpressiveLinearProgressIndicator.indeterminate(),
+            ],
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Dynamic transition: indeterminate -> determinate -> indeterminate
+      // with updated indeterminateDuration.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const Center(
+            child: ExpressiveLinearProgressIndicator.indeterminate(
+              semanticLabel: 'Syncing',
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getSemantics(find.bySemanticsLabel('Syncing')).value, '');
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const Center(
+            child: ExpressiveLinearProgressIndicator(
+              progress: 0.4,
+              animate: false,
+              semanticLabel: 'Syncing',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Syncing')).value,
+        '40%',
+      );
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const Center(
+            child: ExpressiveLinearProgressIndicator(
+              indeterminateDuration: Duration(milliseconds: 1200),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // RTL directionality support for both determinate and indeterminate.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const Directionality(
+            textDirection: TextDirection.rtl,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ExpressiveLinearProgressIndicator.indeterminate(animate: false),
+                SizedBox(height: 8),
+                ExpressiveLinearProgressIndicator(
+                  progress: 0.5,
+                  animate: false,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ExpressiveLinearProgressIndicator), findsNWidgets(2));
+    });
+
     testWidgets('ExpressivePageIndicator renders horizontal & vertical', (
       tester,
     ) async {
@@ -308,7 +441,25 @@ void main() {
         expect(controller.page?.round(), 0);
         expect(reported, [1, 0]);
 
-        // autoHide: true -> false after fade-out restores visibility;
+        // autoHide: true -> wait for fade-out -> autoHide: false restores
+        // visibility.
+        await tester.pumpWidget(
+          wrapWatchApp(
+            const ExpressivePageIndicator(pageCount: 3, currentPage: 0),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 1600));
+        await tester.pumpWidget(
+          wrapWatchApp(
+            const ExpressivePageIndicator(
+              pageCount: 3,
+              currentPage: 0,
+              autoHide: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
         // rotary step without controller uses currentPage.
         await tester.pump(const Duration(seconds: 2));
         await tester.pumpWidget(

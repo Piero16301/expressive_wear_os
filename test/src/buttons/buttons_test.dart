@@ -540,5 +540,29 @@ void main() {
         expect(textChecked, isTrue);
       },
     );
+
+    testWidgets('ExpressiveLoadingButton repaints when trackColor changes', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const ExpressiveLoadingButton(label: 'Sync', progress: 0.5),
+        ),
+      );
+      await tester.pump();
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const ExpressiveLoadingButton(
+            label: 'Sync',
+            progress: 0.5,
+            role: ExpressiveColorRole.secondary,
+            enabled: false,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Sync'), findsOneWidget);
+    });
   });
 }

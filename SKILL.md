@@ -24,7 +24,7 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.2.0
+  expressive_wear_os: ^0.2.1
   hugeicons: ^4.5.0
 ```
 
@@ -532,6 +532,9 @@ ExpressiveLinearProgressIndicator(
   sizePreset: ExpressiveLinearProgressSize.large,
 )
 
+// Indeterminate left-to-right loading animation (no progress required)
+const ExpressiveLinearProgressIndicator.indeterminate()
+
 ExpressivePageIndicator(
   pageCount: 5,
   currentPage: currentPage,
@@ -632,7 +635,7 @@ await showExpressiveOpenOnPhone(context);
 | `CircleAvatar` | `ExpressiveAvatar.image(...)` / `.icon(...)` / `.monogram(...)` |
 | `Scrollbar` + `ListView` | `ExpressiveListView.builder(...)` or `ExpressiveScrollbar(...)` + `ExpressiveScrollItem(...)` |
 | `CircularProgressIndicator` | `ExpressiveArcProgressIndicator(...)` / `.fullScreen(...)` |
-| `LinearProgressIndicator` | `ExpressiveLinearProgressIndicator(...)` |
+| `LinearProgressIndicator` | `ExpressiveLinearProgressIndicator(...)` / `.indeterminate()` |
 | `AlertDialog` / `showDialog` | `ExpressiveAlertDialog(...)` / `showExpressiveDialog(...)` |
 | `SnackBar` / Toast confirmation | `showExpressiveConfirmation(...)` / `showExpressiveOpenOnPhone(...)` |
 | `showTimePicker` / `CupertinoTimerPicker` | `ExpressiveTimePicker(...)` / `ExpressiveTimePicker.timer(...)` |

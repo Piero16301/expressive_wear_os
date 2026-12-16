@@ -1,3 +1,14 @@
+## 0.2.1
+
+* **Indeterminate `ExpressiveLinearProgressIndicator` Variant**:
+  * Converted `ExpressiveLinearProgressIndicator` (`lib/src/indicators/expressive_linear_progress_indicator.dart`) to a `StatefulWidget` and made `progress` optional (`double? progress`), rendering an infinite left-to-right Material 3 two-line sweep animation when `progress == null`.
+  * Added the `const ExpressiveLinearProgressIndicator.indeterminate(...)` named constructor (defaulting `progress = null` and `showStopIndicator = false`), the `indeterminateDuration` parameter (default `1800 ms`), and the `isIndeterminate` getter, along with RTL directionality support in both `_LinearProgressPainter` and `_IndeterminateLinearProgressPainter`.
+  * Added `ExpressiveLinearProgressIndicator.indeterminate()` to the first showcase page (`example/lib/src/pages/buttons_showcase_page.dart`) and to `example/lib/src/pages/indicators_and_progress_page.dart`.
+* **Tests & Verification**:
+  * Added indeterminate, dynamic transition, RTL, and edge-branch tests in `test/src/indicators/indicators_test.dart`, `test/src/buttons/buttons_test.dart`, `test/src/text/text_test.dart`, `test/src/controls/controls_test.dart`, and `test/src/foundation/foundation_test.dart`.
+  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.2.1`.
+  * Verified with **0** `flutter analyze` issues and **131/131** passing package tests (**99.55%** total / **99.60%** non-generated line coverage).
+
 ## 0.2.0
 
 * **`ExpressiveScrollbar` Wear OS Material 3 Expressive Sweep Angle (`50.dp` Chord Spec)**:

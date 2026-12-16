@@ -578,6 +578,57 @@ void main() {
       );
       fake.controller.add(40);
       await tester.pump();
+
+      // Drag slider to min to trigger gestureEnd haptic.
+      var dragVal = 0.5;
+      await tester.pumpWidget(
+        wrapWatchApp(
+          StatefulBuilder(
+            builder: (context, setState) => ExpressiveSlider(
+              value: dragVal,
+              onChanged: (v) => setState(() => dragVal = v),
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.byType(ExpressiveSlider), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+
+      // Drag minute and second wheels in timer mode.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveTimePicker(
+            mode: ExpressiveTimePickerMode.timer,
+            initialHour: 1,
+            initialMinute: 2,
+            onConfirm: (_, _, _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final timerWheels = find.byType(ExpressivePicker);
+      await tester.drag(timerWheels.at(1), const Offset(0, -40));
+      await tester.pumpAndSettle();
+      await tester.drag(timerWheels.at(2), const Offset(0, -40));
+      await tester.pumpAndSettle();
+
+      // ExpressiveDatePicker with unbounded width fallback.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          OverflowBox(
+            maxWidth: double.infinity,
+            child: SizedBox(
+              width: 192,
+              height: 192,
+              child: ExpressiveDatePicker(
+                initialDate: DateTime(2026, 6, 15),
+                onConfirm: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
     });
   });
 }

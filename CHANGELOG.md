@@ -1,4 +1,4 @@
-## 0.2.1
+## 0.2.0
 
 * **`ExpressiveScrollbar` Wear OS Material 3 Expressive Sweep Angle (`50.dp` Chord Spec)**:
   * Replaced the hardcoded `50°` default track angle in `ExpressiveScrollbar` (`lib/src/scroll/expressive_scrollbar.dart`) with dynamic chord-height calculation matching AOSP `androidx.wear.compose.material3.ScrollIndicator` (`indicatorHeight = 50.dp` via `2 * asin((50 / 2) / usableRadius)`), yielding `~30.19°` on `192 dp` screens, `~25.68°` on `225 dp` screens, and `~24.05°` on `240 dp` screens.
@@ -13,8 +13,8 @@
   * Added a manual back `ExpressiveIconButton` to the full-screen stepper modal in `example/lib/src/pages/slider_and_stepper_page.dart`.
 * **Tests & Verification**:
   * Added unit and widget regression tests in `test/src/scroll/scroll_test.dart`, `test/src/foundation/foundation_test.dart`, `test/src/controls/controls_test.dart`, and `test/expressive_wear_os_pigeon_test.dart`.
-  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.2.1`.
-  * Verified with **0** `dart analyze` issues and **126/126** passing package tests (+ `example` widget test).
+  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.2.0`.
+  * Verified with **0** `dart analyze` issues and **129/129** passing package tests (**99.43%** total / **99.48%** non-generated line coverage, plus `example` widget test).
 
 ## 0.1.1
 

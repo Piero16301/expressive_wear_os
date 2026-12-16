@@ -33,7 +33,7 @@ Add `expressive_wear_os` and `hugeicons` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  expressive_wear_os: ^0.2.1
+  expressive_wear_os: ^0.2.2
   hugeicons: ^4.5.0
 ```
 

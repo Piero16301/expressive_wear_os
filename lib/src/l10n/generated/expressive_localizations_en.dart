@@ -22,22 +22,22 @@ class ExpressiveLocalizationsEn extends ExpressiveLocalizations {
   String get themeSystem => 'System';
 
   @override
-  String get languageEnglish => 'English';
+  String get languageEnglish => 'English 🇺🇸';
 
   @override
-  String get languageSpanish => 'Spanish';
+  String get languageSpanish => 'Spanish 🇪🇸';
 
   @override
-  String get languageItalian => 'Italian';
+  String get languageItalian => 'Italian 🇮🇹';
 
   @override
-  String get languageGerman => 'German';
+  String get languageGerman => 'German 🇩🇪';
 
   @override
-  String get languageFrench => 'French';
+  String get languageFrench => 'French 🇫🇷';
 
   @override
-  String get languagePortuguese => 'Portuguese';
+  String get languagePortuguese => 'Portuguese 🇵🇹';
 
   @override
   String get colorRed => 'Red';

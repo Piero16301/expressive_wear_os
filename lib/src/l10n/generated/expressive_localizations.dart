@@ -129,37 +129,37 @@ abstract class ExpressiveLocalizations {
   /// No description provided for @languageEnglish.
   ///
   /// In en, this message translates to:
-  /// **'English'**
+  /// **'English 🇺🇸'**
   String get languageEnglish;
 
   /// No description provided for @languageSpanish.
   ///
   /// In en, this message translates to:
-  /// **'Spanish'**
+  /// **'Spanish 🇪🇸'**
   String get languageSpanish;
 
   /// No description provided for @languageItalian.
   ///
   /// In en, this message translates to:
-  /// **'Italian'**
+  /// **'Italian 🇮🇹'**
   String get languageItalian;
 
   /// No description provided for @languageGerman.
   ///
   /// In en, this message translates to:
-  /// **'German'**
+  /// **'German 🇩🇪'**
   String get languageGerman;
 
   /// No description provided for @languageFrench.
   ///
   /// In en, this message translates to:
-  /// **'French'**
+  /// **'French 🇫🇷'**
   String get languageFrench;
 
   /// No description provided for @languagePortuguese.
   ///
   /// In en, this message translates to:
-  /// **'Portuguese'**
+  /// **'Portuguese 🇵🇹'**
   String get languagePortuguese;
 
   /// No description provided for @colorRed.

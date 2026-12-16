@@ -20,12 +20,18 @@ void main() {
           locale: const Locale('es'),
           home: Builder(
             builder: (context) {
-              expect(const Locale('en').localizedName(context), 'Inglés');
-              expect(const Locale('es').localizedName(context), 'Español');
-              expect(const Locale('it').localizedName(context), 'Italiano');
-              expect(const Locale('de').localizedName(context), 'Alemán');
-              expect(const Locale('fr').localizedName(context), 'Francés');
-              expect(const Locale('pt').localizedName(context), 'Portugués');
+              expect(const Locale('en').localizedName(context), 'Inglés 🇺🇸');
+              expect(const Locale('es').localizedName(context), 'Español 🇪🇸');
+              expect(
+                const Locale('it').localizedName(context),
+                'Italiano 🇮🇹',
+              );
+              expect(const Locale('de').localizedName(context), 'Alemán 🇩🇪');
+              expect(const Locale('fr').localizedName(context), 'Francés 🇫🇷');
+              expect(
+                const Locale('pt').localizedName(context),
+                'Portugués 🇵🇹',
+              );
               expect(const Locale('ja').localizedName(context), 'ja');
               return const SizedBox();
             },
@@ -44,10 +50,19 @@ void main() {
           locale: const Locale('it'),
           home: Builder(
             builder: (context) {
-              expect(const Locale('it').localizedName(context), 'Italiano');
-              expect(const Locale('de').localizedName(context), 'Tedesco');
-              expect(const Locale('fr').localizedName(context), 'Francese');
-              expect(const Locale('pt').localizedName(context), 'Portoghese');
+              expect(
+                const Locale('it').localizedName(context),
+                'Italiano 🇮🇹',
+              );
+              expect(const Locale('de').localizedName(context), 'Tedesco 🇩🇪');
+              expect(
+                const Locale('fr').localizedName(context),
+                'Francese 🇫🇷',
+              );
+              expect(
+                const Locale('pt').localizedName(context),
+                'Portoghese 🇵🇹',
+              );
               return const SizedBox();
             },
           ),

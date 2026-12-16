@@ -1,3 +1,12 @@
+## 0.2.2
+
+* **Language Flag Emojis in Localization `.arb` Files**:
+  * Appended the corresponding country flag emoji (`🇺🇸`, `🇪🇸`, `🇮🇹`, `🇩🇪`, `🇫🇷`, `🇵🇹`) to all `language*` keys (`languageEnglish`, `languageSpanish`, `languageItalian`, `languageGerman`, `languageFrench`, `languagePortuguese`) across all 6 localization files (`lib/src/l10n/expressive_{de,en,es,fr,it,pt}.arb`) and regenerated `lib/src/l10n/generated/`.
+* **Tests & Verification**:
+  * Updated `test/src/theme/expressive_localization_extensions_test.dart` assertions to verify the localized language names with flag emojis.
+  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.2.2`.
+  * Verified with **0** `flutter analyze` issues and **131/131** passing package tests.
+
 ## 0.2.1
 
 * **Indeterminate `ExpressiveLinearProgressIndicator` Variant**:

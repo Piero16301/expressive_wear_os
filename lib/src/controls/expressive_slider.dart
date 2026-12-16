@@ -76,8 +76,10 @@ class ExpressiveSlider extends StatelessWidget {
     if (clamped != value) {
       if (fromRotary) {
         unawaited(ExpressiveRotaryInput.performHaptic(context));
+      } else if (clamped > min && clamped < max) {
+        unawaited(ExpressiveHaptics.segmentTick(context));
       } else {
-        unawaited(ExpressiveHaptics.selection(context));
+        unawaited(ExpressiveHaptics.gestureEnd(context));
       }
       onChanged!(clamped);
     } else if (fromRotary) {

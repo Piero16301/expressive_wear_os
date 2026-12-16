@@ -42,4 +42,15 @@ class PigeonExpressiveWearOs extends ExpressiveWearOsPlatform {
       // Safe no-op in widget tests or platforms without native implementation.
     }
   }
+
+  @override
+  Future<void> performHaptic({required ExpressiveHapticType type}) async {
+    try {
+      await _hostApi.performHaptic(type);
+    } on PlatformException catch (e) {
+      debugPrint('Error performing UI haptic feedback: $e');
+    } on MissingPluginException {
+      // Safe no-op in widget tests or platforms without native implementation.
+    }
+  }
 }

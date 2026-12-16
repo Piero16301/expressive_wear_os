@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expressive_wear_os/src/buttons/expressive_selection_controls.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_colors.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_interactive_surface.dart';
@@ -196,14 +198,22 @@ abstract class _ToggleSelectionButton extends StatelessWidget {
       iconData: iconData,
       selected: checked,
       onToggle: enabled && onCheckedChange != null
-          ? () => onCheckedChange!(!checked)
+          ? () {
+              final emitHaptic =
+                  hapticFeedback ??
+                  ExpressiveWearTheme.of(context).hapticFeedback;
+              if (emitHaptic) {
+                unawaited(ExpressiveHaptics.toggle(context, checked: !checked));
+              }
+              onCheckedChange!(!checked);
+            }
           : null,
       onSplitTap: onSplitTap,
       enabled: enabled,
       role: role,
       height: height,
       semanticLabel: semanticLabel,
-      hapticFeedback: hapticFeedback,
+      hapticFeedback: false,
       control: _buildControl(),
     );
   }
@@ -299,13 +309,23 @@ class ExpressiveRadioButton extends StatelessWidget {
       icon: icon,
       iconData: iconData,
       selected: selected,
-      onToggle: enabled ? onSelected : null,
+      onToggle: enabled
+          ? () {
+              final emitHaptic =
+                  hapticFeedback ??
+                  ExpressiveWearTheme.of(context).hapticFeedback;
+              if (!selected && emitHaptic) {
+                unawaited(ExpressiveHaptics.contextClick(context));
+              }
+              onSelected?.call();
+            }
+          : null,
       onSplitTap: onSplitTap,
       enabled: enabled,
       role: role,
       height: height,
       semanticLabel: semanticLabel,
-      hapticFeedback: hapticFeedback,
+      hapticFeedback: false,
       control: ExpressiveRadio(selected: selected, enabled: enabled),
     );
   }

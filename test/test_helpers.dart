@@ -109,6 +109,7 @@ class FakeRotaryPlatform extends ExpressiveWearOsPlatform
   final StreamController<double> controller =
       StreamController<double>.broadcast();
   final List<ExpressiveRotaryHapticType> haptics = [];
+  final List<ExpressiveHapticType> uiHaptics = [];
 
   @override
   Future<String?> getPlatformVersion() async => 'WearOS Test';
@@ -121,6 +122,11 @@ class FakeRotaryPlatform extends ExpressiveWearOsPlatform
     ExpressiveRotaryHapticType type = ExpressiveRotaryHapticType.tick,
   }) async {
     haptics.add(type);
+  }
+
+  @override
+  Future<void> performHaptic({required ExpressiveHapticType type}) async {
+    uiHaptics.add(type);
   }
 
   Future<void> dispose() => controller.close();

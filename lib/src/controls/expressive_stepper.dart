@@ -28,6 +28,7 @@ class ExpressiveStepper extends StatelessWidget {
     this.buttonFilled = false,
     this.showLevelIndicator = true,
     this.enableRotary = true,
+    this.invertRotary = false,
     this.rotaryStepThreshold = 28.0,
     this.enabled = true,
     this.role = ExpressiveColorRole.primary,
@@ -56,6 +57,9 @@ class ExpressiveStepper extends StatelessWidget {
   /// Whether the Wear OS rotary crown adjusts this stepper.
   final bool enableRotary;
 
+  /// When true, reverses the rotary crown direction.
+  final bool invertRotary;
+
   /// Rotary delta threshold in pixels per step.
   final double rotaryStepThreshold;
   final bool enabled;
@@ -68,8 +72,10 @@ class ExpressiveStepper extends StatelessWidget {
     if (next != value) {
       if (fromRotary) {
         unawaited(ExpressiveRotaryInput.performHaptic(context));
+      } else if (next > min && next < max) {
+        unawaited(ExpressiveHaptics.segmentTick(context));
       } else {
-        unawaited(ExpressiveHaptics.selection(context));
+        unawaited(ExpressiveHaptics.gestureEnd(context));
       }
       onChanged!(next);
     } else if (fromRotary) {
@@ -127,7 +133,10 @@ class ExpressiveStepper extends StatelessWidget {
     return ExpressiveRotaryListener(
       enabled: enabled && enableRotary,
       stepThreshold: rotaryStepThreshold,
-      onStep: (dir) => _stepBy(context, -dir * step, fromRotary: true),
+      onStep: (dir) {
+        final signedDir = invertRotary ? -dir : dir;
+        _stepBy(context, signedDir * step, fromRotary: true);
+      },
       child: ColoredBox(
         color: backgroundColor ?? Colors.black,
         child: Stack(

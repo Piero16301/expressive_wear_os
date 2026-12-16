@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expressive_wear_os/src/foundation/expressive_motion.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_shapes.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_wear_theme.dart';
 import 'package:flutter/physics.dart';
@@ -90,8 +91,8 @@ class ExpressiveInteractiveSurface extends StatefulWidget {
 class _ExpressiveInteractiveSurfaceState
     extends State<ExpressiveInteractiveSurface>
     with TickerProviderStateMixin {
-  AnimationController? _scaleController;
-  AnimationController? _morphController;
+  late final AnimationController _scaleController;
+  late final AnimationController _morphController;
   ColorTween? _colorTween;
   ShapeBorderTween? _shapeTween;
   bool _pressed = false;
@@ -100,12 +101,23 @@ class _ExpressiveInteractiveSurfaceState
       widget.enabled && (widget.onTap != null || widget.onLongPress != null);
 
   @override
+  void initState() {
+    super.initState();
+    _scaleController = AnimationController.unbounded(vsync: this, value: 1);
+    _morphController = AnimationController(
+      vsync: this,
+      duration: ExpressiveMotion.fastDuration,
+      value: 1,
+    );
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!TickerMode.valuesOf(context).enabled &&
         (_pressed ||
-            (_morphController?.isAnimating ?? false) ||
-            (_scaleController?.isAnimating ?? false))) {
+            _morphController.isAnimating ||
+            _scaleController.isAnimating)) {
       _resetToRestingState();
     }
   }
@@ -113,17 +125,17 @@ class _ExpressiveInteractiveSurfaceState
   @override
   void deactivate() {
     if (_pressed ||
-        (_morphController?.isAnimating ?? false) ||
-        (_scaleController?.isAnimating ?? false)) {
+        _morphController.isAnimating ||
+        _scaleController.isAnimating) {
       _pressed = false;
-      _scaleController?.stop();
-      _morphController?.stop();
+      _scaleController.stop();
+      _morphController.stop();
       _colorTween = null;
       _shapeTween = null;
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _scaleController?.value = 1.0;
-        _morphController?.value = 1.0;
+        _scaleController.value = 1.0;
+        _morphController.value = 1.0;
       });
     }
     super.deactivate();
@@ -131,18 +143,18 @@ class _ExpressiveInteractiveSurfaceState
 
   @override
   void dispose() {
-    _scaleController?.dispose();
-    _morphController?.dispose();
+    _scaleController.dispose();
+    _morphController.dispose();
     super.dispose();
   }
 
   void _resetToRestingState() {
     _pressed = false;
     _scaleController
-      ?..stop()
+      ..stop()
       ..value = 1.0;
     _morphController
-      ?..stop()
+      ..stop()
       ..value = 1.0;
     _colorTween = null;
     _shapeTween = null;
@@ -159,89 +171,70 @@ class _ExpressiveInteractiveSurfaceState
   }
 
   Color _currentColor() {
-    final controller = _morphController;
     final tween = _colorTween;
-    if (controller == null || tween == null) {
+    if (tween == null) {
       return widget.backgroundColor;
     }
-    final t = Curves.easeOutCubic.transform(controller.value);
+    final t = Curves.easeOutCubic.transform(_morphController.value);
     return tween.transform(t) ?? widget.backgroundColor;
   }
 
   ShapeBorder _currentShape() {
-    final controller = _morphController;
     final tween = _shapeTween;
-    if (controller == null || tween == null) {
+    if (tween == null) {
       return _targetShape(pressed: _pressed);
     }
-    final t = Curves.easeOutCubic.transform(controller.value);
+    final t = Curves.easeOutCubic.transform(_morphController.value);
     return tween.transform(t) ?? _targetShape(pressed: _pressed);
   }
 
-  AnimationController _ensureScaleController() {
-    return _scaleController ??= AnimationController.unbounded(
-      vsync: this,
-      value: 1,
-    );
-  }
-
-  bool _startMorph({
+  void _startMorph({
     required Color targetColor,
     required ShapeBorder targetShape,
     Color? fallbackBeginColor,
     ShapeBorder? fallbackBeginShape,
   }) {
-    final beginColor = _morphController != null
+    final beginColor = _colorTween != null
         ? _currentColor()
-        : (fallbackBeginColor ?? _currentColor());
-    final beginShape = _morphController != null
+        : (fallbackBeginColor ?? widget.backgroundColor);
+    final beginShape = _shapeTween != null
         ? _currentShape()
-        : (fallbackBeginShape ?? _currentShape());
+        : (fallbackBeginShape ?? _targetShape(pressed: _pressed));
     if (beginColor == targetColor && beginShape == targetShape) {
-      _morphController?.stop();
+      _morphController.stop();
       _colorTween = null;
       _shapeTween = null;
-      return false;
+      return;
     }
     final morphDuration = ExpressiveWearTheme.of(context)
         .motion
         .shapeMorphDuration;
-    final created = _morphController == null;
-    final controller = _morphController ??= AnimationController(
-      vsync: this,
-      duration: morphDuration,
-    )..duration = morphDuration;
+    _morphController.duration = morphDuration;
     _colorTween = ColorTween(begin: beginColor, end: targetColor);
     _shapeTween = ShapeBorderTween(begin: beginShape, end: targetShape);
-    controller.forward(from: 0);
-    return created;
+    _morphController.forward(from: 0);
   }
 
   void _animateScale(double target) {
     final motion = ExpressiveWearTheme.of(context).motion;
-    final controller = _ensureScaleController();
     final simulation = SpringSimulation(
       motion.fastSpatial,
-      controller.value,
+      _scaleController.value,
       target,
-      controller.velocity,
+      _scaleController.velocity,
     );
-    controller.animateWith(simulation);
+    _scaleController.animateWith(simulation);
   }
 
   void _setPressed(bool value) {
     if (_pressed == value) return;
-    final scaleCreated = _scaleController == null;
-    final morphCreated = _startMorph(
+    _startMorph(
       targetColor: widget.backgroundColor,
       targetShape: _targetShape(pressed: value),
     );
     _pressed = value;
     final motion = ExpressiveWearTheme.of(context).motion;
     _animateScale(value ? motion.pressedScale : 1.0);
-    if (scaleCreated || morphCreated) {
-      setState(() {});
-    }
   }
 
   @override
@@ -274,9 +267,7 @@ class _ExpressiveInteractiveSurfaceState
 
   void _handleTap() {
     if (!_isInteractive || widget.onTap == null) return;
-    final emitHaptic =
-        widget.hapticFeedback ?? ExpressiveWearTheme.of(context).hapticFeedback;
-    if (emitHaptic) {
+    if (widget.hapticFeedback == true) {
       unawaited(ExpressiveHaptics.tap(context));
     }
     widget.onTap!();
@@ -294,8 +285,6 @@ class _ExpressiveInteractiveSurfaceState
 
   @override
   Widget build(BuildContext context) {
-    final targetShape = _targetShape(pressed: _pressed);
-
     var content = widget.child;
     if (widget.padding != null) {
       content = Padding(padding: widget.padding!, child: content);
@@ -333,15 +322,12 @@ class _ExpressiveInteractiveSurfaceState
       );
     }
 
-    final morphController = _morphController;
-    final surface = morphController != null
-        ? AnimatedBuilder(
-            animation: morphController,
-            builder: (context, child) =>
-                buildMaterial(_currentColor(), _currentShape(), child),
-            child: content,
-          )
-        : buildMaterial(widget.backgroundColor, targetShape, content);
+    final surface = AnimatedBuilder(
+      animation: _morphController,
+      builder: (context, child) =>
+          buildMaterial(_currentColor(), _currentShape(), child),
+      child: content,
+    );
 
     final listener = Listener(
       onPointerDown: _isInteractive ? (_) => _setPressed(true) : null,
@@ -350,15 +336,12 @@ class _ExpressiveInteractiveSurfaceState
       child: surface,
     );
 
-    final scaleController = _scaleController;
-    final scaled = scaleController != null
-        ? AnimatedBuilder(
-            animation: scaleController,
-            builder: (context, child) =>
-                Transform.scale(scale: scaleController.value, child: child),
-            child: listener,
-          )
-        : listener;
+    final scaled = AnimatedBuilder(
+      animation: _scaleController,
+      builder: (context, child) =>
+          Transform.scale(scale: _scaleController.value, child: child),
+      child: listener,
+    );
 
     return Semantics(
       button: widget.isButton,

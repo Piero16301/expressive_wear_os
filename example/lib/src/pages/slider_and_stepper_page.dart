@@ -42,23 +42,43 @@ class _SliderAndStepperPageState extends State<SliderAndStepperPage> {
                 MaterialPageRoute<void>(
                   builder: (_) => StatefulBuilder(
                     builder: (ctx, setModalState) => Scaffold(
-                      body: ExpressiveStepper(
-                        value: _volume,
-                        buttonFilled: true,
-                        onChanged: (v) {
-                          setModalState(() => _volume = v);
-                          setState(() => _volume = v);
-                        },
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const HugeIcon(
-                              icon: HugeIcons.strokeRoundedVolumeHigh,
-                              size: 22,
+                      body: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ExpressiveStepper(
+                            value: _volume,
+                            buttonFilled: true,
+                            onChanged: (v) {
+                              setModalState(() => _volume = v);
+                              setState(() => _volume = v);
+                            },
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedVolumeHigh,
+                                  size: 22,
+                                ),
+                                Text('${_volume.round()}%'),
+                              ],
                             ),
-                            Text('${_volume.round()}%'),
-                          ],
-                        ),
+                          ),
+                          Positioned(
+                            left: 10,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: ExpressiveIconButton(
+                                icon: const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedArrowLeft01,
+                                ),
+                                sizePreset: ExpressiveIconButtonSize.extraSmall,
+                                semanticLabel: 'Back',
+                                onPressed: () => Navigator.of(ctx).pop(),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:expressive_wear_os/expressive_wear_os.dart';
 import 'package:expressive_wear_os/expressive_wear_os_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -977,6 +979,237 @@ void main() {
           ),
           findsOneWidget,
         );
+      },
+    );
+
+    test('ExpressiveScrollbar.resolveDefaultSweepAngleRadians matches '
+        'Wear OS M3 50.dp chord spec', () {
+      double toDegrees(double radians) => radians * 180 / math.pi;
+
+      expect(
+        toDegrees(
+          ExpressiveScrollbar.resolveDefaultSweepAngleRadians(diameter: 192),
+        ),
+        closeTo(30.19, 0.05),
+      );
+      expect(
+        toDegrees(
+          ExpressiveScrollbar.resolveDefaultSweepAngleRadians(diameter: 225),
+        ),
+        closeTo(25.68, 0.05),
+      );
+      expect(
+        toDegrees(
+          ExpressiveScrollbar.resolveDefaultSweepAngleRadians(diameter: 240),
+        ),
+        closeTo(24.05, 0.05),
+      );
+      expect(
+        ExpressiveScrollbar.resolveDefaultSweepAngleRadians(diameter: 0),
+        0.0,
+      );
+      expect(
+        ExpressiveScrollbar.resolveDefaultSweepAngleRadians(
+          diameter: 40,
+          marginRight: 20,
+        ),
+        0.0,
+      );
+    });
+
+    testWidgets('ExpressiveScrollbar defaults to null totalAngle, renders at '
+        '192/225dp, and honors explicit override', (tester) async {
+      final c1 = ScrollController();
+      final c2 = ScrollController();
+      addTearDown(c1.dispose);
+      addTearDown(c2.dispose);
+
+      for (final size in const [Size(225, 225), Size(192, 192)]) {
+        await tester.pumpWidget(
+          wrapWatchApp(
+            SizedBox.fromSize(
+              size: size,
+              child: ExpressiveScrollbar(
+                controller: c1,
+                child: ListView.builder(
+                  controller: c1,
+                  itemCount: 20,
+                  itemBuilder: (_, i) =>
+                      SizedBox(height: 44, child: Text('S$i')),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final scrollbar = tester.widget<ExpressiveScrollbar>(
+          find.byType(ExpressiveScrollbar),
+        );
+        expect(scrollbar.totalAngle, isNull);
+
+        c1.jumpTo(50);
+        await tester.pump();
+        expect(find.byType(ExpressiveScrollbar), findsOneWidget);
+        c1.jumpTo(0);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          SizedBox(
+            width: 225,
+            height: 225,
+            child: ExpressiveScrollbar(
+              controller: c2,
+              totalAngle: 40,
+              child: ListView.builder(
+                controller: c2,
+                itemCount: 20,
+                itemBuilder: (_, i) => SizedBox(height: 44, child: Text('O$i')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final overridden = tester.widget<ExpressiveScrollbar>(
+        find.byType(ExpressiveScrollbar),
+      );
+      expect(overridden.totalAngle, 40.0);
+
+      expect(
+        () => ExpressiveScrollbar(
+          controller: c2,
+          totalAngle: 9,
+          child: const SizedBox.shrink(),
+        ),
+        throwsAssertionError,
+      );
+      expect(
+        () => ExpressiveScrollbar(
+          controller: c2,
+          totalAngle: 91,
+          child: const SizedBox.shrink(),
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets(
+      'ExpressiveScrollbar fling boundary clamping, controller swap & '
+      'ExpressiveScrollItem transformed hitTest',
+      (tester) async {
+        final original = ExpressiveWearOsPlatform.instance;
+        final fake = FakeRotaryPlatform();
+        ExpressiveWearOsPlatform.instance = fake;
+        addTearDown(() async {
+          ExpressiveWearOsPlatform.instance = original;
+          await fake.dispose();
+        });
+
+        final c1 = ScrollController();
+        final c2 = ScrollController();
+        addTearDown(c1.dispose);
+        addTearDown(c2.dispose);
+
+        var tappedEdgeItem = false;
+        await tester.pumpWidget(
+          wrapWatchApp(
+            ExpressiveScrollbar(
+              controller: c1,
+              child: ListView.builder(
+                controller: c1,
+                itemCount: 8,
+                itemBuilder: (_, i) => ExpressiveScrollItem(
+                  scrollController: c1,
+                  child: GestureDetector(
+                    onTap: () {
+                      if (i == 0) tappedEdgeItem = true;
+                    },
+                    child: SizedBox(height: 44, child: Text('Edge$i')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Tap item 0 when scaled at the top edge -> hitTestChildren with
+        // _effectiveTransform != null.
+        await tester.tap(find.text('Edge0'));
+        await tester.pump();
+        expect(tappedEdgeItem, isTrue);
+
+        // Rapid downward rotary fling that hits maxScrollExtent.
+        for (var i = 0; i < 4; i++) {
+          fake.controller.add(160);
+          await tester.pump(const Duration(milliseconds: 12));
+        }
+        await tester.pump(const Duration(milliseconds: 60));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 25));
+        }
+        expect(c1.offset, equals(c1.position.maxScrollExtent));
+
+        // Rapid upward rotary fling that hits minScrollExtent.
+        for (var i = 0; i < 4; i++) {
+          fake.controller.add(-160);
+          await tester.pump(const Duration(milliseconds: 12));
+        }
+        await tester.pump(const Duration(milliseconds: 60));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 25));
+        }
+        expect(c1.offset, equals(c1.position.minScrollExtent));
+
+        // Swap to c2 while c2 is already attached to a scrollable with extent.
+        await tester.pumpWidget(
+          wrapWatchApp(
+            Column(
+              children: [
+                Expanded(
+                  child: ExpressiveScrollbar(
+                    controller: c1,
+                    child: ListView.builder(
+                      controller: c1,
+                      itemCount: 15,
+                      itemBuilder: (_, i) =>
+                          SizedBox(height: 44, child: Text('A$i')),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 60,
+                  child: ListView.builder(
+                    controller: c2,
+                    itemCount: 15,
+                    itemBuilder: (_, i) =>
+                        SizedBox(height: 44, child: Text('B$i')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            ExpressiveScrollbar(
+              controller: c2,
+              child: ListView.builder(
+                controller: c2,
+                itemCount: 15,
+                itemBuilder: (_, i) => SizedBox(height: 44, child: Text('B$i')),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(ExpressiveScrollbar), findsOneWidget);
       },
     );
   });

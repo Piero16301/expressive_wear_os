@@ -227,9 +227,17 @@ void main() {
       expect(find.byType(ExpressivePlaceholder), findsNWidgets(3));
     });
 
-    testWidgets('ExpressiveHaptics fires when hapticFeedback is enabled', (
+    testWidgets('ExpressiveHaptics emits native Wear OS M3 haptics by theme', (
       tester,
     ) async {
+      final original = ExpressiveWearOsPlatform.instance;
+      final fake = FakeRotaryPlatform();
+      ExpressiveWearOsPlatform.instance = fake;
+      addTearDown(() async {
+        ExpressiveWearOsPlatform.instance = original;
+        await fake.dispose();
+      });
+
       await tester.pumpWidget(
         wrapWatchApp(
           hapticFeedback: true,
@@ -239,6 +247,14 @@ void main() {
                 unawaited(ExpressiveHaptics.tap(context));
                 unawaited(ExpressiveHaptics.selection(context));
                 unawaited(ExpressiveHaptics.longPress(context));
+                unawaited(ExpressiveHaptics.toggle(context, checked: true));
+                unawaited(ExpressiveHaptics.toggle(context, checked: false));
+                unawaited(ExpressiveHaptics.contextClick(context));
+                unawaited(ExpressiveHaptics.segmentTick(context));
+                unawaited(ExpressiveHaptics.gestureEnd(context));
+                unawaited(ExpressiveHaptics.gestureThreshold(context));
+                unawaited(ExpressiveHaptics.confirm(context));
+                unawaited(ExpressiveHaptics.reject(context));
               },
               child: const Text('Haptic'),
             ),
@@ -247,7 +263,218 @@ void main() {
       );
       await tester.tap(find.text('Haptic'));
       await tester.pump();
+      expect(fake.uiHaptics, [
+        ExpressiveHapticType.clockTick,
+        ExpressiveHapticType.clockTick,
+        ExpressiveHapticType.longPress,
+        ExpressiveHapticType.toggleOn,
+        ExpressiveHapticType.toggleOff,
+        ExpressiveHapticType.contextClick,
+        ExpressiveHapticType.segmentFrequentTick,
+        ExpressiveHapticType.gestureEnd,
+        ExpressiveHapticType.gestureThresholdActivate,
+        ExpressiveHapticType.confirm,
+        ExpressiveHapticType.reject,
+      ]);
+
+      fake.uiHaptics.clear();
+      await tester.pumpWidget(
+        wrapWatchApp(
+          Builder(
+            builder: (context) => GestureDetector(
+              onTap: () {
+                unawaited(ExpressiveHaptics.toggle(context, checked: true));
+              },
+              child: const Text('DisabledHaptic'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DisabledHaptic'));
+      await tester.pump();
+      expect(fake.uiHaptics, isEmpty);
     });
+
+    testWidgets(
+      'Confirmation overlays and MediaPlayer emit expected Wear OS haptics',
+      (tester) async {
+        final original = ExpressiveWearOsPlatform.instance;
+        final fake = FakeRotaryPlatform();
+        ExpressiveWearOsPlatform.instance = fake;
+        addTearDown(() async {
+          ExpressiveWearOsPlatform.instance = original;
+          await fake.dispose();
+        });
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            hapticFeedback: true,
+            const ExpressiveConfirmationOverlay(autoDismissDuration: null),
+          ),
+        );
+        await tester.pump();
+        expect(fake.uiHaptics, [ExpressiveHapticType.confirm]);
+
+        fake.uiHaptics.clear();
+        await tester.pumpWidget(
+          wrapWatchApp(
+            hapticFeedback: true,
+            const ExpressiveConfirmationOverlay(
+              key: ValueKey('failed'),
+              type: ExpressiveConfirmationType.failed,
+              autoDismissDuration: null,
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(fake.uiHaptics, [ExpressiveHapticType.reject]);
+
+        fake.uiHaptics.clear();
+        await tester.pumpWidget(
+          wrapWatchApp(
+            hapticFeedback: true,
+            const ExpressiveOpenOnPhoneOverlay(autoDismissDuration: null),
+          ),
+        );
+        await tester.pump();
+        expect(fake.uiHaptics, [ExpressiveHapticType.confirm]);
+
+        fake.uiHaptics.clear();
+        var isPlaying = false;
+        await tester.pumpWidget(
+          wrapWatchApp(
+            hapticFeedback: true,
+            StatefulBuilder(
+              builder: (context, setState) => ExpressiveMediaPlayer(
+                title: 'Track',
+                artist: 'Artist',
+                isPlaying: isPlaying,
+                onPlayPause: () => setState(() => isPlaying = !isPlaying),
+                onPrevious: () {},
+                onNext: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(ExpressiveMediaPlayButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(ExpressiveMediaPlayButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(ExpressiveIconButton).first);
+        await tester.pump();
+        await tester.tap(find.byType(ExpressiveIconButton).last);
+        await tester.pump();
+
+        expect(fake.uiHaptics, [
+          ExpressiveHapticType.toggleOn,
+          ExpressiveHapticType.toggleOff,
+          ExpressiveHapticType.clockTick,
+          ExpressiveHapticType.clockTick,
+        ]);
+      },
+    );
+
+    testWidgets(
+      'Wear OS M3 components emit official haptics without strong tap buzz',
+      (tester) async {
+        final original = ExpressiveWearOsPlatform.instance;
+        final fake = FakeRotaryPlatform();
+        ExpressiveWearOsPlatform.instance = fake;
+        addTearDown(() async {
+          ExpressiveWearOsPlatform.instance = original;
+          await fake.dispose();
+        });
+
+        var switchVal = false;
+        var radioVal = false;
+        var sliderVal = 50.0;
+        var stepperVal = 5.0;
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            hapticFeedback: true,
+            SingleChildScrollView(
+              child: Column(
+                children: [
+                  ExpressiveInteractiveSurface(
+                    backgroundColor: const Color(0xFF202020),
+                    foregroundColor: const Color(0xFFFFFFFF),
+                    radius: 20,
+                    onTap: () {},
+                    onLongPress: () {},
+                    child: const Text('Surface'),
+                  ),
+                  ExpressiveSwitchButton(
+                    label: 'Switch',
+                    checked: switchVal,
+                    onCheckedChange: (v) => switchVal = v,
+                  ),
+                  ExpressiveRadioButton(
+                    label: 'Radio',
+                    selected: radioVal,
+                    onSelected: () => radioVal = true,
+                  ),
+                  ExpressiveSlider(
+                    value: sliderVal,
+                    min: 0,
+                    max: 100,
+                    step: 50,
+                    onChanged: (v) => sliderVal = v,
+                  ),
+                  SizedBox(
+                    width: 225,
+                    height: 225,
+                    child: ExpressiveStepper(
+                      value: stepperVal,
+                      min: 0,
+                      max: 10,
+                      step: 5,
+                      onChanged: (v) => stepperVal = v,
+                      child: const Text('5'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Standard surface tap emits no haptic by default; long press does.
+        await tester.tap(find.text('Surface'));
+        await tester.pump();
+        expect(fake.uiHaptics, isEmpty);
+
+        await tester.longPress(find.text('Surface'));
+        await tester.pumpAndSettle();
+        expect(fake.uiHaptics, [ExpressiveHapticType.longPress]);
+
+        // Switch emits toggleOn.
+        fake.uiHaptics.clear();
+        await tester.tap(find.text('Switch'));
+        await tester.pump();
+        expect(fake.uiHaptics, [ExpressiveHapticType.toggleOn]);
+
+        // Radio emits contextClick.
+        fake.uiHaptics.clear();
+        await tester.tap(find.text('Radio'));
+        await tester.pump();
+        expect(fake.uiHaptics, [ExpressiveHapticType.contextClick]);
+
+        // Slider/Stepper emit gestureEnd at boundary (100 / 10).
+        fake.uiHaptics.clear();
+        final stepperPlus = find.descendant(
+          of: find.byType(ExpressiveStepper),
+          matching: find.bySemanticsLabel('Increase'),
+        );
+        await tester.tap(stepperPlus);
+        await tester.pump();
+        expect(fake.uiHaptics, [ExpressiveHapticType.gestureEnd]);
+      },
+    );
 
     testWidgets('ExpressiveInteractiveSurface handles tap, longPress & drag', (
       tester,
@@ -279,6 +506,41 @@ void main() {
       expect(tapped, isTrue);
       expect(longPressed, isTrue);
     });
+
+    testWidgets(
+      'ExpressiveInteractiveSurface fires onTap on the first realistic press',
+      (tester) async {
+        var tapCount = 0;
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            Center(
+              child: ExpressiveInteractiveSurface(
+                backgroundColor: Colors.purple,
+                foregroundColor: Colors.white,
+                radius: 26,
+                pressedRadius: 12,
+                onTap: () => tapCount++,
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('FirstTap'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final center = tester.getCenter(find.text('FirstTap'));
+        final gesture = await tester.startGesture(center);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(tapCount, equals(1));
+      },
+    );
 
     testWidgets(
       'ExpressiveInteractiveSurface animates press morph without rebuilding '
@@ -642,5 +904,58 @@ void main() {
       await tester.longPress(find.text('ToggleAnim'));
       await tester.pump(const Duration(milliseconds: 50));
     });
+
+    testWidgets(
+      'ExpressiveInteractiveSurface resets when TickerMode disabled or '
+      'deactivated while pressed',
+      (tester) async {
+        Widget buildSurface({required bool tickerEnabled}) {
+          return wrapWatchApp(
+            TickerMode(
+              enabled: tickerEnabled,
+              child: Center(
+                child: ExpressiveInteractiveSurface(
+                  backgroundColor: Colors.indigo,
+                  foregroundColor: Colors.white,
+                  radius: 26,
+                  pressedRadius: 12,
+                  onTap: () {},
+                  child: const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Text('TickerSurface'),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        await tester.pumpWidget(buildSurface(tickerEnabled: true));
+        await tester.pumpAndSettle();
+
+        final g1 = await tester.startGesture(
+          tester.getCenter(find.text('TickerSurface')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 30));
+
+        // Disable TickerMode while pressed -> didChangeDependencies resets.
+        await tester.pumpWidget(buildSurface(tickerEnabled: false));
+        await tester.pump();
+        await g1.up();
+
+        // Re-enable, press again, then unmount while pressed -> deactivate().
+        await tester.pumpWidget(buildSurface(tickerEnabled: true));
+        await tester.pumpAndSettle();
+        final g2 = await tester.startGesture(
+          tester.getCenter(find.text('TickerSurface')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 30));
+        await tester.pumpWidget(wrapWatchApp(const SizedBox.shrink()));
+        await tester.pump();
+        await g2.up();
+      },
+    );
   });
 }

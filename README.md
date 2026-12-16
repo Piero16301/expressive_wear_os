@@ -16,13 +16,13 @@ A modern Flutter plugin and design system implementing **Material 3 Expressive**
 ## Features
 
 - ⌚ **Purpose-Built for Wear OS**: Round-screen adaptive layouts (`225dp` breakpoint via `ExpressiveBreakpoints`), curved `ExpressiveTimeText`, curved `ExpressiveScrollbar`, edge-hugging `ExpressiveEdgeButton`, and Wear Tile scaffolds.
-- 🎛️ **Native Rotary Crown & Haptics**: Built-in Android Wear OS plugin powered by Pigeon (`ExpressiveRotaryInput`, `ExpressiveRotaryListener`, `ExpressiveRotaryHapticType`) for smooth rotary scrolling, detent ticks, and edge-limit haptics across lists, sliders, steppers, pickers, and media volume.
+- 🎛️ **Native Rotary Crown & Haptics**: Built-in Android Wear OS plugin powered by Pigeon (`ExpressiveRotaryInput`, `ExpressiveRotaryListener`, `ExpressiveRotaryHapticType`, `ExpressiveHaptics`, `ExpressiveHapticType`) for smooth rotary scrolling, detent ticks, edge-limit haptics, and Material 3 Expressive tactile feedback (`TOGGLE_ON`/`TOGGLE_OFF`, `SEGMENT_FREQUENT_TICK`, `GESTURE_END`, `CONFIRM`/`REJECT`).
 - ⚡ **Authentic Spring Motion**: Material 3 Expressive spring tokens (`ExpressiveMotion` spatial & effects springs, `ExpressiveSpringCurve`) and tactile `ExpressiveInteractiveSurface` press morphing.
 - 🔷 **35 Material 3 Expressive Shapes**: Built-in polygon shape library (`ExpressiveShapeType`, `ExpressivePolygonBorder`, `ExpressiveShapeContainer`) including `cookie9`, `sunny`, `clover4`, `arch`, `burst`, and `heart`.
 - 🔤 **Curated Variable Fonts**: 9 bundled typography presets via `ExpressiveFonts` (Google Sans Flex, Merriweather, Montserrat, Nunito, Open Sans, Orbitron, Playfair Display, Roboto, Source Code Pro) with zero network requests.
 - 🌍 **Built-in Localization**: Out-of-the-box `ExpressiveLocalizations` across 6 languages (`en`, `es`, `it`, `de`, `fr`, `pt`) covering theme modes, 19 colors, languages, and Wear OS component strings (pickers, dialogs, overlays, media player).
 - 🎨 **Dynamic Light, Dark & System Themes**: `ExpressiveTheme.light()`, `ExpressiveTheme.dark()`, `ExpressiveTheme.defaultTheme` (`ThemeMode.system`), 19-color `ExpressiveColors` palette, and `ExpressiveWearTheme` extension tokens.
-- 🛡️ **99.43% Test Coverage**: Production-ready, null-safe codebase verified with **99.43%** line coverage (`5081/5110` lines across 120 tests).
+- 🛡️ **High Test Coverage**: Production-ready, null-safe codebase verified with **126** passing package tests and **0** `dart analyze` issues.
 - 🤖 **AI Agent Ready**: Includes a bundled [`SKILL.md`](SKILL.md) skill guide for any AI coding assistant (Antigravity, Cursor, Windsurf, Claude Code, GitHub Copilot) to implement Wear OS screens or migrate existing Flutter widgets to `expressive_wear_os`.
 
 ---
@@ -33,7 +33,7 @@ Add `expressive_wear_os` and `hugeicons` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  expressive_wear_os: ^0.1.1
+  expressive_wear_os: ^0.2.1
   hugeicons: ^4.5.0
 ```
 
@@ -375,6 +375,7 @@ ExpressiveSlider(
 ExpressiveStepper(
   value: volume,
   buttonFilled: true,
+  invertRotary: false,
   onChanged: (v) => setState(() => volume = v),
   child: Text('${volume.round()}%'),
 )

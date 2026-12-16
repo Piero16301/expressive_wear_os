@@ -61,7 +61,7 @@ class ExpressiveScrollbar extends StatefulWidget {
     this.backgroundColor,
     this.strokeWidth = 6.0,
     this.marginRight = 0.0,
-    this.totalAngle = 50.0,
+    this.totalAngle,
     this.minThumbFraction = 0.30,
     this.maxThumbFraction = 0.70,
     this.hideIndicator = false,
@@ -69,8 +69,8 @@ class ExpressiveScrollbar extends StatefulWidget {
     this.indicatorGap,
     super.key,
   }) : assert(
-         totalAngle >= 10 && totalAngle <= 90,
-         'totalAngle must be between 10 and 90 degrees',
+         totalAngle == null || (totalAngle >= 10 && totalAngle <= 90),
+         'totalAngle must be between 10 and 90 degrees if provided',
        ),
        assert(
          minThumbFraction > 0 &&
@@ -98,6 +98,24 @@ class ExpressiveScrollbar extends StatefulWidget {
          indicatorGap == null || (indicatorGap >= 0 && indicatorGap <= 20),
          'indicatorGap must be between 0 and 20 if provided',
        );
+
+  /// Official Wear OS Material 3 Expressive scroll indicator chord height
+  /// (`ScrollIndicatorDefaults.indicatorHeight = 50.dp`).
+  static const double defaultIndicatorHeight = 50;
+
+  /// Computes the Wear OS Material 3 Expressive track sweep angle in radians
+  /// for a circular screen of [diameter] and edge inset [marginRight],
+  /// matching `androidx.wear.compose.material3.ScrollIndicator`'s
+  /// `pixelsHeightToDegrees(50.dp, usableRadius)`.
+  static double resolveDefaultSweepAngleRadians({
+    required double diameter,
+    double marginRight = 0.0,
+  }) {
+    final usableRadius = diameter / 2 - marginRight;
+    if (usableRadius <= 0) return 0;
+    final ratio = (defaultIndicatorHeight / 2 / usableRadius).clamp(0.0, 1.0);
+    return 2 * asin(ratio);
+  }
 
   /// The scroll controller of the scrollable widget.
   final ScrollController controller;
@@ -143,10 +161,14 @@ class ExpressiveScrollbar extends StatefulWidget {
   /// Right margin from the circular screen edge.
   final double marginRight;
 
-  /// Total angular span in degrees of the scroll track. Defaults to `50°`
-  /// matching the official Wear OS Material 3 Expressive Figma
-  /// `Scroll-Indicator`.
-  final double totalAngle;
+  /// Total angular span in degrees of the scroll track.
+  ///
+  /// When omitted (`null`), the sweep angle is automatically computed from the
+  /// official Wear OS Material 3 Expressive `50.dp` chord height
+  /// (`2 * asin(50 / (2 * usableRadius))`), yielding `~30.2°` on 192 dp
+  /// screens, `~25.7°` on 225 dp screens, and `~24.1°` on 240 dp screens.
+  /// Passing an explicit value overrides the span in degrees.
+  final double? totalAngle;
 
   /// Minimum thumb fraction of [totalAngle]. Defaults to `0.30` (`30% Min` in
   /// Figma).
@@ -734,7 +756,7 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
   final Color backgroundColor;
   final double strokeWidth;
   final double marginRight;
-  final double totalAngle;
+  final double? totalAngle;
   final double minThumbFraction;
   final double maxThumbFraction;
   final double? indicatorGap;
@@ -753,11 +775,9 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
     final scrollPosition = position.pixels;
     final viewportDimension = position.viewportDimension;
 
+    final diameter = min(size.width, size.height);
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = max<double>(
-      0,
-      min(size.width / 2, size.height / 2) - strokeWidth / 2 - marginRight,
-    );
+    final radius = max<double>(0, diameter / 2 - strokeWidth / 2 - marginRight);
 
     final backgroundPaint = Paint()
       ..color = backgroundColor
@@ -771,7 +791,12 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
-    final sweepAngle = totalAngle * pi / 180;
+    final sweepAngle = totalAngle != null
+        ? totalAngle! * pi / 180
+        : ExpressiveScrollbar.resolveDefaultSweepAngleRadians(
+            diameter: diameter,
+            marginRight: marginRight,
+          );
     final startAngle = -sweepAngle / 2;
 
     final totalContentDimension = maxScrollExtent + viewportDimension;

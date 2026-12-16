@@ -44,9 +44,6 @@ class ExpressiveWearOsPlugin :
     override fun getPlatformVersion(): String = "Android ${Build.VERSION.RELEASE}"
 
     override fun performRotaryHaptic(type: ExpressiveRotaryHapticType) {
-        val activity = activityBinding?.activity ?: return
-        val view = activity.window?.decorView ?: return
-
         // Official Wear OS Rotary Haptic Constants:
         // HapticFeedbackConstants.ROTARY_SCROLL_TICK = 18 (API 33+) / Fallback: 10002
         // HapticFeedbackConstants.ROTARY_SCROLL_LIMIT = 19 (API 33+) / Fallback: 10003
@@ -66,6 +63,49 @@ class ExpressiveWearOsPlugin :
                 if (Build.VERSION.SDK_INT >= 33) 18 else 10002
             }
         }
+
+        triggerHaptic(feedbackConstant)
+    }
+
+    override fun performHaptic(type: ExpressiveHapticType) {
+        // Official Wear OS / Android Material 3 Expressive Haptic Constants:
+        // CLOCK_TICK = 4, CONTEXT_CLICK = 6, LONG_PRESS = 0
+        // GESTURE_END = 13 (API 30+)
+        // TOGGLE_ON = 21, TOGGLE_OFF = 22, GESTURE_THRESHOLD_ACTIVATE = 23,
+        // SEGMENT_FREQUENT_TICK = 27 (API 34+)
+        val feedbackConstant = when (type) {
+            ExpressiveHapticType.CLOCK_TICK -> HapticFeedbackConstants.CLOCK_TICK
+            ExpressiveHapticType.TOGGLE_ON -> {
+                if (Build.VERSION.SDK_INT >= 34) 21 else HapticFeedbackConstants.CLOCK_TICK
+            }
+            ExpressiveHapticType.TOGGLE_OFF -> {
+                if (Build.VERSION.SDK_INT >= 34) 22 else HapticFeedbackConstants.CLOCK_TICK
+            }
+            ExpressiveHapticType.CONTEXT_CLICK -> HapticFeedbackConstants.CONTEXT_CLICK
+            ExpressiveHapticType.SEGMENT_FREQUENT_TICK -> {
+                if (Build.VERSION.SDK_INT >= 34) 27 else HapticFeedbackConstants.CLOCK_TICK
+            }
+            ExpressiveHapticType.GESTURE_END -> {
+                if (Build.VERSION.SDK_INT >= 30) 13 else HapticFeedbackConstants.CLOCK_TICK
+            }
+            ExpressiveHapticType.GESTURE_THRESHOLD_ACTIVATE -> {
+                if (Build.VERSION.SDK_INT >= 34) 23 else HapticFeedbackConstants.CLOCK_TICK
+            }
+            ExpressiveHapticType.LONG_PRESS -> HapticFeedbackConstants.LONG_PRESS
+            ExpressiveHapticType.CONFIRM -> {
+                if (Build.VERSION.SDK_INT >= 30) 16 else HapticFeedbackConstants.CLOCK_TICK
+            }
+            ExpressiveHapticType.REJECT -> {
+                if (Build.VERSION.SDK_INT >= 30) 17 else HapticFeedbackConstants.CLOCK_TICK
+            }
+        }
+
+        triggerHaptic(feedbackConstant)
+    }
+
+    private fun triggerHaptic(feedbackConstant: Int) {
+        val activity = activityBinding?.activity ?: return
+        val view = activity.window?.decorView ?: return
 
         view.isHapticFeedbackEnabled = true
         val performed = view.performHapticFeedback(feedbackConstant)

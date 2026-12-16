@@ -169,9 +169,9 @@ class _ExpressiveEdgeButtonState extends State<ExpressiveEdgeButton>
 
   void _handleTap() {
     if (!_isInteractive || widget.onPressed == null) return;
-    final emitHaptic =
-        widget.hapticFeedback ?? ExpressiveWearTheme.of(context).hapticFeedback;
-    if (emitHaptic) unawaited(ExpressiveHaptics.tap(context));
+    if (widget.hapticFeedback == true) {
+      unawaited(ExpressiveHaptics.tap(context));
+    }
     widget.onPressed!();
   }
 

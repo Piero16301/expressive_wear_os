@@ -51,7 +51,8 @@ export 'src/layout/expressive_tile_scaffold.dart';
 // Media
 export 'src/media/expressive_media_player.dart';
 // Messages
-export 'src/messages.g.dart' show ExpressiveRotaryHapticType;
+export 'src/messages.g.dart'
+    show ExpressiveHapticType, ExpressiveRotaryHapticType;
 // Models
 export 'src/models/models.dart';
 // Overlays & Dialogs

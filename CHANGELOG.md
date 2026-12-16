@@ -1,3 +1,21 @@
+## 0.2.1
+
+* **`ExpressiveScrollbar` Wear OS Material 3 Expressive Sweep Angle (`50.dp` Chord Spec)**:
+  * Replaced the hardcoded `50°` default track angle in `ExpressiveScrollbar` (`lib/src/scroll/expressive_scrollbar.dart`) with dynamic chord-height calculation matching AOSP `androidx.wear.compose.material3.ScrollIndicator` (`indicatorHeight = 50.dp` via `2 * asin((50 / 2) / usableRadius)`), yielding `~30.19°` on `192 dp` screens, `~25.68°` on `225 dp` screens, and `~24.05°` on `240 dp` screens.
+  * Changed `ExpressiveScrollbar.totalAngle` to `double?` (default `null`) while preserving explicit `10°–90°` overrides, and added `ExpressiveScrollbar.defaultIndicatorHeight` and `ExpressiveScrollbar.resolveDefaultSweepAngleRadians(...)`.
+* **Native Wear OS Material 3 Expressive UI Haptics (`ExpressiveHapticType` & `ExpressiveHaptics`)**:
+  * Added `ExpressiveHapticType` (`clockTick`, `toggleOn`, `toggleOff`, `contextClick`, `segmentFrequentTick`, `gestureEnd`, `gestureThresholdActivate`, `longPress`, `confirm`, `reject`) and `performHaptic` to Pigeon (`pigeon/messages.dart`), `ExpressiveWearOsPlatform`, `PigeonExpressiveWearOs`, and Android `ExpressiveWearOsPlugin.kt` using official `HapticFeedbackConstants` with safe API-level fallbacks.
+  * Updated `ExpressiveHaptics` (`lib/src/foundation/expressive_wear_theme.dart`) to dispatch native Wear OS haptics instead of Flutter's heavy `lightImpact`/`mediumImpact` vibrations, adding `toggle`, `contextClick`, `segmentTick`, `gestureEnd`, `gestureThreshold`, `confirm`, and `reject`.
+  * Aligned component haptics with `androidx.wear.compose.material3`: standard button/card taps no longer buzz by default (unless `hapticFeedback: true` is passed); switches/checkboxes/toggles emit `TOGGLE_ON`/`TOGGLE_OFF`; radio buttons emit `CONTEXT_CLICK`; sliders/steppers emit `SEGMENT_FREQUENT_TICK`/`GESTURE_END`; `ExpressiveSwipeToReveal` emits `GESTURE_THRESHOLD_ACTIVATE` when crossing reveal/full-swipe thresholds; `ExpressiveConfirmationOverlay` and `ExpressiveOpenOnPhoneOverlay` emit `CONFIRM`/`REJECT`; and `ExpressiveMediaPlayer` emits `TOGGLE_ON`/`TOGGLE_OFF` on play/pause and `CLOCK_TICK` on previous/next.
+* **First-Tap & Stepper Rotary Fixes**:
+  * Fixed `ExpressiveInteractiveSurface` (`lib/src/foundation/expressive_interactive_surface.dart`) swallowing the first tap on physical devices by initializing `_scaleController` and `_morphController` eagerly in `initState()` and keeping the widget tree topology invariant during press animations.
+  * Fixed inverted rotary crown direction in `ExpressiveStepper` (`lib/src/controls/expressive_stepper.dart`) so clockwise rotation increases the value (matching `ExpressiveSlider`), and added `invertRotary` (default `false`).
+  * Added a manual back `ExpressiveIconButton` to the full-screen stepper modal in `example/lib/src/pages/slider_and_stepper_page.dart`.
+* **Tests & Verification**:
+  * Added unit and widget regression tests in `test/src/scroll/scroll_test.dart`, `test/src/foundation/foundation_test.dart`, `test/src/controls/controls_test.dart`, and `test/expressive_wear_os_pigeon_test.dart`.
+  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.2.1`.
+  * Verified with **0** `dart analyze` issues and **126/126** passing package tests (+ `example` widget test).
+
 ## 0.1.1
 
 * **`ExpressiveInteractiveSurface` Navigation & `TickerMode` Reset Fix**:

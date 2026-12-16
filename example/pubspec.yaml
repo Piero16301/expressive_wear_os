@@ -12,8 +12,8 @@ dependencies:
     path: ../
   flutter:
     sdk: flutter
-  hugeicons: ^4.4.0
-  material_ui: ^1.12.0
+  hugeicons: ^4.5.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

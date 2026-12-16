@@ -190,7 +190,12 @@ class ExpressiveMediaPlayButton extends StatelessWidget {
                   child: InkWell(
                     onTap: enabled && onPressed != null
                         ? () {
-                            unawaited(ExpressiveHaptics.tap(context));
+                            unawaited(
+                              ExpressiveHaptics.toggle(
+                                context,
+                                checked: !isPlaying,
+                              ),
+                            );
                             onPressed!();
                           }
                         : null,
@@ -545,6 +550,7 @@ class ExpressiveMediaPlayer extends StatelessWidget {
                               )
                             : null,
                         enabled: enabled && onPrevious != null,
+                        hapticFeedback: true,
                         onPressed: onPrevious,
                       ),
                       ExpressiveMediaPlayButton(
@@ -574,6 +580,7 @@ class ExpressiveMediaPlayer extends StatelessWidget {
                               )
                             : null,
                         enabled: enabled && onNext != null,
+                        hapticFeedback: true,
                         onPressed: onNext,
                       ),
                     ],

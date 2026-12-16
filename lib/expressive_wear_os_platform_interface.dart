@@ -38,4 +38,9 @@ abstract class ExpressiveWearOsPlatform extends PlatformInterface {
   }) {
     throw UnimplementedError('performRotaryHaptic() has not been implemented.');
   }
+
+  /// Triggers a native Wear OS / Material 3 Expressive UI haptic feedback effect.
+  Future<void> performHaptic({required ExpressiveHapticType type}) {
+    throw UnimplementedError('performHaptic() has not been implemented.');
+  }
 }

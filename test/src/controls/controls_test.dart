@@ -238,9 +238,13 @@ void main() {
       await tester.pump();
       expect(val, 40.0);
 
-      fake.controller.add(-40);
+      fake.controller.add(40);
       await tester.pump();
       expect(val, 50.0);
+
+      fake.controller.add(-40);
+      await tester.pump();
+      expect(val, 40.0);
     });
 
     testWidgets('ExpressiveSwipeToReveal reveals actions and full-swipes', (
@@ -310,7 +314,7 @@ void main() {
           ),
         ),
       );
-      fake.controller.add(-40);
+      fake.controller.add(40);
       await tester.pump();
       fake.controller.add(40);
       await tester.pump();
@@ -520,7 +524,7 @@ void main() {
           ),
         ),
       );
-      fake.controller.add(-40);
+      fake.controller.add(40);
       await tester.pump();
 
       // 6. ExpressiveSwipeToReveal enableFullSwipe: false + small drag close.
@@ -540,6 +544,40 @@ void main() {
       );
       await tester.drag(find.text('Stay'), const Offset(-10, 0));
       await tester.pumpAndSettle();
+
+      // 7. ExpressivePicker itemCount shrink + Slider rotary limit +
+      //    ExpressiveDatePicker unbounded width fallback.
+      var itemCount = 10;
+      await tester.pumpWidget(
+        wrapWatchApp(
+          StatefulBuilder(
+            builder: (context, setState) => Column(
+              children: [
+                ExpressivePicker(
+                  height: 120,
+                  itemCount: itemCount,
+                  initialItem: 8,
+                  onSelectedItemChanged: (_) {},
+                  itemBuilder: (_, i, _) => Text('P$i'),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => itemCount = 4),
+                  child: const Text('Shrink'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Shrink'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        wrapWatchApp(ExpressiveSlider(value: 100, onChanged: (_) {})),
+      );
+      fake.controller.add(40);
+      await tester.pump();
     });
   });
 }

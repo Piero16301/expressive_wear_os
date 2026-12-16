@@ -31,6 +31,40 @@ enum ExpressiveRotaryHapticType {
   axisTick,
 }
 
+/// Native Wear OS / Material 3 Expressive UI haptic feedback types.
+enum ExpressiveHapticType {
+  /// Crisp, subtle mechanical tick (`HapticFeedbackConstants.CLOCK_TICK`).
+  clockTick,
+
+  /// Toggle switched on (`HapticFeedbackConstants.TOGGLE_ON`, API 34+).
+  toggleOn,
+
+  /// Toggle switched off (`HapticFeedbackConstants.TOGGLE_OFF`, API 34+).
+  toggleOff,
+
+  /// Contextual selection click (`HapticFeedbackConstants.CONTEXT_CLICK`).
+  contextClick,
+
+  /// Step/segment tick on sliders & steppers (`SEGMENT_FREQUENT_TICK`, API 34+).
+  segmentFrequentTick,
+
+  /// Boundary reached on sliders & steppers (`GESTURE_END`, API 30+).
+  gestureEnd,
+
+  /// Gesture threshold crossed, e.g. SwipeToReveal
+  /// (`GESTURE_THRESHOLD_ACTIVATE`, API 34+).
+  gestureThresholdActivate,
+
+  /// Long press confirmation (`HapticFeedbackConstants.LONG_PRESS`).
+  longPress,
+
+  /// Positive confirmation (`HapticFeedbackConstants.CONFIRM`, API 30+).
+  confirm,
+
+  /// Error / rejection feedback (`HapticFeedbackConstants.REJECT`, API 30+).
+  reject,
+}
+
 @HostApi()
 abstract class ExpressiveWearOsPluginApi {
   /// Returns the system version of the host platform.
@@ -38,4 +72,8 @@ abstract class ExpressiveWearOsPluginApi {
 
   /// Triggers a native Wear OS rotary haptic feedback effect.
   void performRotaryHaptic(ExpressiveRotaryHapticType type);
+
+  /// Triggers a native Wear OS / Material 3 Expressive UI haptic feedback
+  /// effect.
+  void performHaptic(ExpressiveHapticType type);
 }

@@ -17,6 +17,9 @@ class MockExpressiveWearOsPlatform
   Future<void> performRotaryHaptic({
     ExpressiveRotaryHapticType type = ExpressiveRotaryHapticType.tick,
   }) async {}
+
+  @override
+  Future<void> performHaptic({required ExpressiveHapticType type}) async {}
 }
 
 void main() {

@@ -307,6 +307,25 @@ void main() {
         await tester.pumpAndSettle();
         expect(controller.page?.round(), 0);
         expect(reported, [1, 0]);
+
+        // autoHide: true -> false after fade-out restores visibility;
+        // rotary step without controller uses currentPage.
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpWidget(
+          wrapWatchApp(
+            ExpressivePageIndicator(
+              pageCount: 3,
+              currentPage: 1,
+              autoHide: false,
+              enableRotary: true,
+              onPageChanged: reported.add,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        fake.controller.add(40);
+        await tester.pumpAndSettle();
+        expect(reported.last, 2);
       },
     );
   });

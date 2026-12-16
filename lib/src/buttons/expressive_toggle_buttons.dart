@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expressive_wear_os/src/buttons/expressive_icon_button.dart';
 import 'package:expressive_wear_os/src/buttons/expressive_text_button.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_colors.dart';
@@ -100,14 +102,22 @@ class ExpressiveIconToggleButton extends StatelessWidget {
           : ExpressiveShapes.full,
       pressedRadius: tokens.shapes.small,
       onTap: enabled && onCheckedChange != null
-          ? () => onCheckedChange!(!checked)
+          ? () {
+              final emitHaptic =
+                  hapticFeedback ??
+                  ExpressiveWearTheme.of(context).hapticFeedback;
+              if (emitHaptic) {
+                unawaited(ExpressiveHaptics.toggle(context, checked: !checked));
+              }
+              onCheckedChange!(!checked);
+            }
           : null,
       enabled: enabled,
       selected: checked,
       semanticLabel: semanticLabel,
       width: diameter,
       height: diameter,
-      hapticFeedback: hapticFeedback,
+      hapticFeedback: false,
       child: Center(
         child: IconTheme.merge(
           data: IconThemeData(color: colors.content, size: resolvedIconSize),
@@ -185,7 +195,15 @@ class ExpressiveTextToggleButton extends StatelessWidget {
           : ExpressiveShapes.full,
       pressedRadius: tokens.shapes.small,
       onTap: enabled && onCheckedChange != null
-          ? () => onCheckedChange!(!checked)
+          ? () {
+              final emitHaptic =
+                  hapticFeedback ??
+                  ExpressiveWearTheme.of(context).hapticFeedback;
+              if (emitHaptic) {
+                unawaited(ExpressiveHaptics.toggle(context, checked: !checked));
+              }
+              onCheckedChange!(!checked);
+            }
           : null,
       enabled: enabled,
       selected: checked,
@@ -196,7 +214,7 @@ class ExpressiveTextToggleButton extends StatelessWidget {
           ? BoxConstraints(minWidth: sizePreset.diameter)
           : null,
       padding: EdgeInsets.symmetric(horizontal: fixedWidth ? 6 : 14),
-      hapticFeedback: hapticFeedback,
+      hapticFeedback: false,
       child: Center(
         child: Text(
           label,

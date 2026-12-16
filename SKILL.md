@@ -24,7 +24,7 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.1.1
+  expressive_wear_os: ^0.2.1
   hugeicons: ^4.5.0
 ```
 
@@ -60,11 +60,20 @@ ExpressiveRotaryListener(
   onStep: (direction) {
     ExpressiveRotaryInput.performHaptic(
       context,
-      type: ExpressiveRotaryHapticType.tick, // .tick, .limit, .fling
+      type: ExpressiveRotaryHapticType.tick, // .tick, .limit, .axisTick
     );
   },
   child: const MyCustomDial(),
 );
+```
+
+For standard Wear OS Material 3 Expressive UI haptics (already wired into toggles, radios, sliders, steppers, swipe-to-reveal, overlays, and media player), use `ExpressiveHaptics`:
+- `ExpressiveHaptics.toggle(context, checked: ...)` (`TOGGLE_ON` / `TOGGLE_OFF`)
+- `ExpressiveHaptics.contextClick(context)` (`CONTEXT_CLICK`)
+- `ExpressiveHaptics.segmentTick(context)` / `ExpressiveHaptics.gestureEnd(context)` (`SEGMENT_FREQUENT_TICK` / `GESTURE_END`)
+- `ExpressiveHaptics.gestureThreshold(context)` (`GESTURE_THRESHOLD_ACTIVATE`)
+- `ExpressiveHaptics.confirm(context)` / `ExpressiveHaptics.reject(context)` (`CONFIRM` / `REJECT`)
+- `ExpressiveHaptics.tap(context)` / `ExpressiveHaptics.longPress(context)` (`CLOCK_TICK` / `LONG_PRESS`)
 ```
 
 ### 2.2 Wear OS Screen Breakpoints (`ExpressiveBreakpoints`)
@@ -476,6 +485,7 @@ ExpressiveSlider(
 ExpressiveStepper(
   value: volume,
   buttonFilled: true,
+  invertRotary: false,
   onChanged: (v) => setState(() => volume = v),
   child: Text('${volume.round()}%'),
 )

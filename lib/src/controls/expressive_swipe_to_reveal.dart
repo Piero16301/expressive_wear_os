@@ -68,13 +68,19 @@ class _ExpressiveSwipeToRevealState extends State<ExpressiveSwipeToReveal>
     with SingleTickerProviderStateMixin {
   double _dragOffset = 0; // negative when swiped left
   bool _isDragging = false;
+  bool _revealHapticFired = false;
+  bool _fullSwipeHapticFired = false;
 
   double get _revealExtent {
     final count = widget.secondaryAction != null ? 2 : 1;
     return count * widget.actionWidth + (count * 6);
   }
 
-  void _close() => setState(() => _dragOffset = 0);
+  void _close() => setState(() {
+    _dragOffset = 0;
+    _revealHapticFired = false;
+    _fullSwipeHapticFired = false;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -91,23 +97,52 @@ class _ExpressiveSwipeToRevealState extends State<ExpressiveSwipeToReveal>
             widget.enableFullSwipe && absOffset >= fullSwipeThreshold;
 
         return GestureDetector(
-          onHorizontalDragStart: (_) => setState(() => _isDragging = true),
+          onHorizontalDragStart: (_) => setState(() {
+            _isDragging = true;
+            if (_dragOffset == 0) {
+              _revealHapticFired = false;
+              _fullSwipeHapticFired = false;
+            }
+          }),
           onHorizontalDragUpdate: (details) {
-            setState(() {
-              final next = _dragOffset + details.delta.dx;
-              final limit = widget.enableFullSwipe
-                  ? maxWidth * 0.88
-                  : _revealExtent + 12;
-              _dragOffset = next.clamp(-limit, 0.0);
-            });
+            final next = _dragOffset + details.delta.dx;
+            final limit = widget.enableFullSwipe
+                ? maxWidth * 0.88
+                : _revealExtent + 12;
+            final clamped = next.clamp(-limit, 0.0);
+            final nextAbs = clamped.abs();
+            final crossedReveal = nextAbs > _revealExtent * 0.45;
+            final crossedFullSwipe =
+                widget.enableFullSwipe && nextAbs >= fullSwipeThreshold;
+
+            if (crossedFullSwipe && !_fullSwipeHapticFired) {
+              _fullSwipeHapticFired = true;
+              _revealHapticFired = true;
+              unawaited(ExpressiveHaptics.gestureThreshold(context));
+            } else if (crossedReveal && !_revealHapticFired) {
+              _revealHapticFired = true;
+              unawaited(ExpressiveHaptics.gestureThreshold(context));
+            } else if (!crossedReveal) {
+              _revealHapticFired = false;
+              _fullSwipeHapticFired = false;
+            } else if (!crossedFullSwipe) {
+              _fullSwipeHapticFired = false;
+            }
+
+            setState(() => _dragOffset = clamped);
           },
           onHorizontalDragEnd: (_) {
             setState(() => _isDragging = false);
             if (isFullSwipe) {
-              unawaited(ExpressiveHaptics.tap(context));
+              if (!_fullSwipeHapticFired) {
+                unawaited(ExpressiveHaptics.gestureThreshold(context));
+              }
               widget.primaryAction.onPressed();
               _close();
             } else if (absOffset > _revealExtent * 0.45) {
+              if (!_revealHapticFired) {
+                unawaited(ExpressiveHaptics.gestureThreshold(context));
+              }
               setState(() => _dragOffset = -_revealExtent);
             } else {
               _close();
@@ -192,7 +227,6 @@ class _ExpressiveSwipeToRevealState extends State<ExpressiveSwipeToReveal>
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          unawaited(ExpressiveHaptics.tap(context));
           action.onPressed();
           _close();
         },

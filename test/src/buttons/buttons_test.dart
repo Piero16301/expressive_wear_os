@@ -505,5 +505,40 @@ void main() {
         expect(explicitSize.height, equals(70));
       },
     );
+
+    testWidgets(
+      'IconToggleButton & TextToggleButton emit toggle haptics when enabled',
+      (tester) async {
+        var iconChecked = false;
+        var textChecked = false;
+        await tester.pumpWidget(
+          wrapWatchApp(
+            hapticFeedback: true,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ExpressiveIconToggleButton(
+                  iconData: Icons.star,
+                  checked: iconChecked,
+                  onCheckedChange: (v) => iconChecked = v,
+                ),
+                const SizedBox(width: 8),
+                ExpressiveTextToggleButton(
+                  label: 'On',
+                  checked: textChecked,
+                  onCheckedChange: (v) => textChecked = v,
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.tap(find.byIcon(Icons.star));
+        await tester.pump();
+        await tester.tap(find.text('On'));
+        await tester.pump();
+        expect(iconChecked, isTrue);
+        expect(textChecked, isTrue);
+      },
+    );
   });
 }

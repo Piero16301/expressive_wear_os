@@ -86,6 +86,19 @@ class _ExpressiveConfirmationOverlayState
         if (mounted) widget.onDismissed?.call();
       });
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (widget.type) {
+        case ExpressiveConfirmationType.failed:
+          unawaited(ExpressiveHaptics.reject(context));
+        case ExpressiveConfirmationType.latency:
+          unawaited(ExpressiveHaptics.tap(context));
+        case ExpressiveConfirmationType.success:
+        case ExpressiveConfirmationType.generic:
+        case ExpressiveConfirmationType.longText:
+          unawaited(ExpressiveHaptics.confirm(context));
+      }
+    });
   }
 
   @override
@@ -268,6 +281,10 @@ class _ExpressiveOpenOnPhoneOverlayState
         if (mounted) widget.onDismissed?.call();
       });
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ExpressiveHaptics.confirm(context));
+    });
   }
 
   @override

@@ -145,6 +145,33 @@ void main() {
       expect(find.byType(ExpressiveOpenOnPhoneOverlay), findsOneWidget);
       await tester.tap(find.byType(ExpressiveOpenOnPhoneOverlay));
       await tester.pumpAndSettle(const Duration(milliseconds: 200));
+
+      // ExpressiveDialogActionStyle.none & constrained ExpressiveTileScaffold.
+      await tester.pumpWidget(
+        wrapWatchApp(
+          const Column(
+            children: [
+              SizedBox(
+                height: 110,
+                child: ExpressiveAlertDialog(
+                  title: 'Info',
+                  actionStyle: ExpressiveDialogActionStyle.none,
+                ),
+              ),
+              SizedBox(
+                height: 120,
+                child: ExpressiveTileScaffold(
+                  header: ExpressiveTileHeader(title: 'Tile'),
+                  body: Text('Body'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Info'), findsOneWidget);
+      expect(find.text('Body'), findsOneWidget);
     });
   });
 }

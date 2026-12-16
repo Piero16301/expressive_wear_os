@@ -14,6 +14,10 @@ void main() {
     expect(platform.getPlatformVersion, throwsUnimplementedError);
     expect(() => platform.rotaryScrollEvents, throwsUnimplementedError);
     expect(platform.performRotaryHaptic, throwsUnimplementedError);
+    expect(
+      () => platform.performHaptic(type: ExpressiveHapticType.clockTick),
+      throwsUnimplementedError,
+    );
   });
 
   test('getPlatformVersion', () async {
@@ -42,6 +46,24 @@ void main() {
       await PigeonExpressiveWearOs(api: missingPluginApi).performRotaryHaptic();
     },
   );
+
+  test('performHaptic forwards haptic type and handles exceptions', () async {
+    final api = FakeExpressiveWearOsPluginApi(platformVersion: '42');
+    final plugin = PigeonExpressiveWearOs(api: api);
+
+    await plugin.performHaptic(type: ExpressiveHapticType.toggleOn);
+    expect(api.lastUiHapticType, ExpressiveHapticType.toggleOn);
+
+    final throwingPlatformApi = _ThrowingApi(
+      PlatformException(code: 'ERR', message: 'fail'),
+    );
+    await PigeonExpressiveWearOs(api: throwingPlatformApi)
+        .performHaptic(type: ExpressiveHapticType.clockTick);
+
+    final missingPluginApi = _ThrowingApi(MissingPluginException());
+    await PigeonExpressiveWearOs(api: missingPluginApi)
+        .performHaptic(type: ExpressiveHapticType.clockTick);
+  });
 
   test('rotaryScrollEvents maps EventChannel numbers to doubles', () async {
     const channelName = 'expressive_wear_os/rotary_test';
@@ -177,6 +199,10 @@ class _ThrowingApi implements ExpressiveWearOsPluginApi {
       Future<void>.error(error);
 
   @override
+  Future<void> performHaptic(ExpressiveHapticType type) =>
+      Future<void>.error(error);
+
+  @override
   // Required by the generated Pigeon API interface.
   // ignore: non_constant_identifier_names
   BinaryMessenger? get pigeonVar_binaryMessenger => null;
@@ -193,6 +219,7 @@ class FakeExpressiveWearOsPluginApi implements ExpressiveWearOsPluginApi {
 
   final String platformVersion;
   ExpressiveRotaryHapticType? lastHapticType;
+  ExpressiveHapticType? lastUiHapticType;
 
   @override
   Future<String> getPlatformVersion() async {
@@ -202,6 +229,11 @@ class FakeExpressiveWearOsPluginApi implements ExpressiveWearOsPluginApi {
   @override
   Future<void> performRotaryHaptic(ExpressiveRotaryHapticType type) async {
     lastHapticType = type;
+  }
+
+  @override
+  Future<void> performHaptic(ExpressiveHapticType type) async {
+    lastUiHapticType = type;
   }
 
   @override

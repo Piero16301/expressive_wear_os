@@ -1,7 +1,8 @@
+import 'package:expressive_wear_os/expressive_wear_os_platform_interface.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_motion.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_shapes.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_typography.dart';
-import 'package:flutter/services.dart';
+import 'package:expressive_wear_os/src/messages.g.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The tokens (shapes, typography, motion and haptics) shared by all
@@ -123,26 +124,66 @@ class ExpressiveWearTheme extends ThemeExtension<ExpressiveWearTheme> {
   int get hashCode => Object.hash(shapes, typography, motion, hapticFeedback);
 }
 
-/// Haptic feedback helpers used by the interactive components.
-///
-/// Uses the Flutter haptics for now; Wear OS specific `VibrationEffect`
-/// patterns can be added later through the platform channel.
+/// Haptic feedback helpers aligned with Wear OS / Material 3 Expressive
+/// (`androidx.wear.compose.material3`).
 abstract final class ExpressiveHaptics {
-  /// Emits a light tap feedback when enabled in [ExpressiveWearTheme].
-  static Future<void> tap(BuildContext context) async {
+  static Future<void> _perform(
+    BuildContext context,
+    ExpressiveHapticType type,
+  ) async {
     if (!ExpressiveWearTheme.of(context).hapticFeedback) return;
-    await HapticFeedback.lightImpact();
+    await ExpressiveWearOsPlatform.instance.performHaptic(type: type);
   }
 
-  /// Emits a selection feedback when enabled in [ExpressiveWearTheme].
-  static Future<void> selection(BuildContext context) async {
-    if (!ExpressiveWearTheme.of(context).hapticFeedback) return;
-    await HapticFeedback.selectionClick();
-  }
+  /// Emits a subtle clock-tick tap feedback when enabled in
+  /// [ExpressiveWearTheme].
+  static Future<void> tap(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.clockTick);
 
-  /// Emits a long press feedback when enabled in [ExpressiveWearTheme].
-  static Future<void> longPress(BuildContext context) async {
-    if (!ExpressiveWearTheme.of(context).hapticFeedback) return;
-    await HapticFeedback.mediumImpact();
-  }
+  /// Emits a subtle selection tick when enabled in [ExpressiveWearTheme].
+  static Future<void> selection(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.clockTick);
+
+  /// Emits a long-press confirmation feedback when enabled in
+  /// [ExpressiveWearTheme].
+  static Future<void> longPress(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.longPress);
+
+  /// Emits `TOGGLE_ON` or `TOGGLE_OFF` when a switch, checkbox, or toggle
+  /// button changes state.
+  static Future<void> toggle(BuildContext context, {required bool checked}) =>
+      _perform(
+        context,
+        checked
+            ? ExpressiveHapticType.toggleOn
+            : ExpressiveHapticType.toggleOff,
+      );
+
+  /// Emits `CONTEXT_CLICK` when a radio button or contextual option is
+  /// selected.
+  static Future<void> contextClick(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.contextClick);
+
+  /// Emits `SEGMENT_FREQUENT_TICK` when a slider or stepper moves to an
+  /// intermediate step.
+  static Future<void> segmentTick(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.segmentFrequentTick);
+
+  /// Emits `GESTURE_END` when a slider or stepper reaches its `min` or `max`
+  /// boundary.
+  static Future<void> gestureEnd(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.gestureEnd);
+
+  /// Emits `GESTURE_THRESHOLD_ACTIVATE` when a swipe gesture crosses its
+  /// activation threshold (e.g. `ExpressiveSwipeToReveal`).
+  static Future<void> gestureThreshold(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.gestureThresholdActivate);
+
+  /// Emits `CONFIRM` when a confirmation or Open-on-Phone overlay appears.
+  static Future<void> confirm(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.confirm);
+
+  /// Emits `REJECT` when a failure or error overlay appears.
+  static Future<void> reject(BuildContext context) =>
+      _perform(context, ExpressiveHapticType.reject);
 }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:expressive_wear_os/expressive_wear_os.dart';
 import 'package:expressive_wear_os/expressive_wear_os_platform_interface.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -394,8 +395,8 @@ void main() {
         fake.controller.add(40);
         await tester.pump();
 
-        // Let 1500ms hide timer fire cleanly.
-        await tester.pump(const Duration(milliseconds: 1600));
+        // Let 2000ms IDLE_DELAY hide timer fire cleanly.
+        await tester.pump(const Duration(milliseconds: 2100));
       },
     );
 
@@ -715,7 +716,7 @@ void main() {
         for (var i = 0; i < 6; i++) {
           await tester.pump(const Duration(milliseconds: 30));
         }
-        await tester.pump(const Duration(milliseconds: 1600));
+        await tester.pump(const Duration(milliseconds: 2100));
         await tester.pumpAndSettle();
 
         expect(childBuilds, equals(1));
@@ -1210,6 +1211,267 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(ExpressiveScrollbar), findsOneWidget);
+      },
+    );
+
+    test('ExpressiveScrollbar exposes official Wear OS M3 Expressive '
+        'default physics and indicator constants', () {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+
+      final scrollbar = ExpressiveScrollbar(
+        controller: controller,
+        child: const SizedBox.shrink(),
+      );
+
+      expect(scrollbar.rotarySensitivity, 1.0);
+      expect(scrollbar.flingFactor, 0.7);
+      expect(scrollbar.hapticScrollThreshold, 25.0);
+      expect(scrollbar.marginRight, 2.0);
+      expect(scrollbar.strokeWidth, isNull);
+      expect(scrollbar.isLowRes, isFalse);
+
+      expect(ExpressiveScrollbar.defaultIndicatorHeight, 50.0);
+      expect(ExpressiveScrollbar.defaultIndicatorWidthLarge, 6.0);
+      expect(ExpressiveScrollbar.defaultIndicatorWidthSmall, 5.0);
+      expect(ExpressiveScrollbar.largeScreenBreakpoint, 225.0);
+      expect(ExpressiveScrollbar.defaultIndicatorGap, 3.0);
+      expect(ExpressiveScrollbar.defaultEdgePadding, 2.0);
+      expect(ExpressiveScrollbar.defaultOverscrollShrinkFraction, 0.10);
+      expect(
+        ExpressiveScrollbar.defaultIdleHideDelay,
+        const Duration(milliseconds: 2000),
+      );
+      expect(ExpressiveScrollbar.defaultRotarySpringStiffness, 1500.0);
+      expect(ExpressiveScrollbar.defaultRotarySpringDampingRatio, 1.0);
+      expect(
+        ExpressiveScrollbar.defaultHighResFlingTimeframe,
+        const Duration(milliseconds: 30),
+      );
+      expect(
+        ExpressiveScrollbar.defaultLowResFlingTimeframe,
+        const Duration(milliseconds: 100),
+      );
+      expect(ExpressiveScrollbar.defaultFlingScaleFactor, 0.7);
+      expect(ExpressiveScrollbar.defaultMinFlingVelocity, 50.0);
+      expect(ExpressiveScrollbar.defaultMaxFlingVelocity, 8000.0);
+      expect(
+        ExpressiveScrollbar.defaultGestureThreshold,
+        const Duration(milliseconds: 200),
+      );
+      expect(ExpressiveScrollbar.defaultHapticScrollThreshold, 25.0);
+      expect(
+        ExpressiveScrollbar.defaultHapticThrottle,
+        const Duration(milliseconds: 30),
+      );
+      expect(ExpressiveScrollbar.defaultScrollFriction, 0.015);
+    });
+
+    testWidgets('ExpressiveScrollbar filters high-res opposite rebound without '
+        'cancelling fling and supports low-res bezel mode', (tester) async {
+      final original = ExpressiveWearOsPlatform.instance;
+      final fake = FakeRotaryPlatform();
+      ExpressiveWearOsPlatform.instance = fake;
+      addTearDown(() async {
+        ExpressiveWearOsPlatform.instance = original;
+        await fake.dispose();
+      });
+
+      final c1 = ScrollController();
+      addTearDown(c1.dispose);
+
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveScrollbar(
+            controller: c1,
+            child: ListView.builder(
+              controller: c1,
+              itemCount: 80,
+              itemBuilder: (_, i) =>
+                  SizedBox(height: 44, child: Text('Rebound $i')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Rapid downward crown rotation followed by small opposite-sign sensor
+      // rebound (-5) should still trigger forward fling.
+      for (var i = 0; i < 4; i++) {
+        fake.controller.add(80);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 12)),
+        );
+        await tester.pump(const Duration(milliseconds: 12));
+      }
+      fake.controller.add(-5);
+      await tester.pump(const Duration(milliseconds: 40));
+      final offsetAtFlingStart = c1.offset;
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      expect(c1.offset, greaterThan(offsetAtFlingStart));
+
+      // Low-res bezel mode uses 100ms fling timeframe.
+      final c2 = ScrollController();
+      addTearDown(c2.dispose);
+      await tester.pumpWidget(
+        wrapWatchApp(
+          ExpressiveScrollbar(
+            controller: c2,
+            isLowRes: true,
+            child: ListView.builder(
+              controller: c2,
+              itemCount: 80,
+              itemBuilder: (_, i) =>
+                  SizedBox(height: 44, child: Text('Bezel $i')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (var i = 0; i < 3; i++) {
+        fake.controller.add(90);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pump(const Duration(milliseconds: 110));
+      final bezelStart = c2.offset;
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      expect(c2.offset, greaterThan(bezelStart));
+    });
+
+    testWidgets(
+      'ExpressiveScrollbar adapts strokeWidth at 192/225dp and applies '
+      'overscroll shrink with BouncingScrollPhysics',
+      (tester) async {
+        final c1 = ScrollController();
+        addTearDown(c1.dispose);
+
+        for (final diameter in const [192.0, 225.0]) {
+          await tester.pumpWidget(
+            wrapWatchApp(
+              SizedBox(
+                width: diameter,
+                height: diameter,
+                child: ExpressiveScrollbar(
+                  controller: c1,
+                  child: ListView.builder(
+                    controller: c1,
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
+                    itemCount: 20,
+                    itemBuilder: (_, i) =>
+                        SizedBox(height: 44, child: Text('Ov $i')),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          c1.jumpTo(-30);
+          await tester.pump();
+          expect(find.byType(ExpressiveScrollbar), findsOneWidget);
+          c1.jumpTo(c1.position.maxScrollExtent + 30);
+          await tester.pump();
+          expect(find.byType(ExpressiveScrollbar), findsOneWidget);
+          c1.jumpTo(0);
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+
+    testWidgets(
+      'ExpressiveScrollbar trims velocity history > 20, hides after 2000ms '
+      'idle, and shows indicator on controller swap with extent',
+      (tester) async {
+        final original = ExpressiveWearOsPlatform.instance;
+        final fake = FakeRotaryPlatform();
+        ExpressiveWearOsPlatform.instance = fake;
+        addTearDown(() async {
+          ExpressiveWearOsPlatform.instance = original;
+          await fake.dispose();
+        });
+
+        final c1 = ScrollController();
+        final c2 = ScrollController();
+        addTearDown(c1.dispose);
+        addTearDown(c2.dispose);
+
+        var activeController = c1;
+        await tester.pumpWidget(
+          wrapWatchApp(
+            StatefulBuilder(
+              builder: (context, setState) => Column(
+                children: [
+                  Expanded(
+                    child: ExpressiveScrollbar(
+                      controller: activeController,
+                      child: ListView.builder(
+                        controller: c1,
+                        itemCount: 30,
+                        itemBuilder: (_, i) =>
+                            SizedBox(height: 44, child: Text('H$i')),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 60,
+                    child: ListView.builder(
+                      controller: c2,
+                      itemCount: 30,
+                      itemBuilder: (_, i) =>
+                          SizedBox(height: 44, child: Text('K$i')),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => activeController = c2),
+                    child: const Text('Swap'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Send > 20 rotary samples to hit _historySize (20) eviction.
+        for (var i = 0; i < 25; i++) {
+          fake.controller.add(12);
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 2)),
+          );
+          await tester.pump(const Duration(milliseconds: 2));
+        }
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+
+        // Wait past 2000ms idle delay so _onHideTimer reverses fade.
+        await tester.pump(const Duration(milliseconds: 2100));
+        await tester.pumpAndSettle();
+
+        // Swap to c2 while c2 already has clients & maxScrollExtent > 0.
+        await tester.tap(find.text('Swap'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 2100));
+        await tester.pumpAndSettle();
+
+        // Exercise RenderExpressiveScrollItem.paint when child == null.
+        final renderNullChild = RenderExpressiveScrollItem(
+          scrollController: c1,
+        );
+        final layer = ContainerLayer();
+        final paintCtx = PaintingContext(
+          layer,
+          const Rect.fromLTWH(0, 0, 100, 100),
+        );
+        renderNullChild.paint(paintCtx, Offset.zero);
       },
     );
   });

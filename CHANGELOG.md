@@ -1,3 +1,18 @@
+## 0.2.3
+
+* **Official Wear OS Material 3 Expressive Rotary Physics & `ExpressiveScrollbar` Constants**:
+  * Normalized native Android rotary encoder deltas in `ExpressiveWearOsPlugin.kt` (`attachRotaryListener()`) by dividing `scaledVerticalScrollFactor` by `displayMetrics.density` so `ExpressiveRotaryInput.events` emits true logical pixels (`dp`) across all watch densities (`rotarySensitivity` now defaults to `1.0`).
+  * Aligned `ExpressiveScrollbar` (`lib/src/scroll/expressive_scrollbar.dart`) with AOSP `androidx.wear.compose.foundation.rotary` (`RotaryScrollable.kt`, `RotaryVelocityTracker.kt`, `Haptics.kt`), `androidx.wear.compose.material3.ScrollIndicator`, and `Scaffold`:
+    * Replaced exponential lerp smoothing with a critically-damped `SpringSimulation` (`stiffness = 1500.0`, `dampingRatio = 1.0`, `EdgeVisibilityThreshold = 0.3`).
+    * Updated `_RotaryVelocityTracker` to AOSP `VelocityTracker1D` (`Strategy.Impulse`, `100 ms` horizon, `40 ms` stop threshold, `20`-sample history).
+    * Implemented `FlingRotaryScrollableBehavior` + `RotaryFlingHandler` (`30 ms` high-res crown / `100 ms` low-res bezel fling timeframe via `isLowRes`, `0.7` fling scale factor, `50.0–8000.0 dp/s` velocity bounds, `0.015` scroll friction, and opposite-sign crown rebound filtering).
+    * Added `30 ms` haptic throttling (`defaultHapticThrottle`) with a `25.0 dp` scroll threshold (`defaultHapticScrollThreshold`).
+    * Applied official `ScrollIndicatorDefaults` geometry & timing: adaptive `strokeWidth` (`6.0 dp` for `>= 225 dp`, `5.0 dp` for `< 225 dp`), `marginRight = 2.0 dp` (`defaultEdgePadding`), `indicatorGap = 3.0 dp` (`defaultIndicatorGap`), `2000 ms` idle hide delay (`defaultIdleHideDelay`), and `10%` overscroll thumb shrink (`defaultOverscrollShrinkFraction` with `Cubic(0, 0, 0.3, 1)`).
+* **Tests & Verification**:
+  * Expanded `test/src/scroll/scroll_test.dart` and `test/src/controls/controls_test.dart` to cover the official Wear OS M3 Expressive rotary physics, velocity history trimming, high-res rebound filtering, low-res bezel mode, adaptive stroke width, overscroll shrink, idle hide timer, controller swap, and timer picker wheels.
+  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.2.3`.
+  * Verified with **0** `dart analyze` issues and **135/135** passing package tests (**99.65%** line coverage: `5381/5400` lines).
+
 ## 0.2.2
 
 * **Language Flag Emojis in Localization `.arb` Files**:

@@ -146,14 +146,16 @@ class ExpressiveWearOsPlugin :
     private fun attachRotaryListener() {
         val activity = activityBinding?.activity ?: return
         val viewConfig = ViewConfiguration.get(activity)
+        val density = activity.resources.displayMetrics.density.coerceAtLeast(1f)
 
         activity.window.decorView.setOnGenericMotionListener { _, event ->
             if (event.action == MotionEvent.ACTION_SCROLL &&
                 event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)
             ) {
                 val delta = -event.getAxisValue(MotionEvent.AXIS_SCROLL)
-                val scrollPixels = delta * viewConfig.scaledVerticalScrollFactor
-                eventSink?.success(scrollPixels)
+                val scrollLogicalPixels =
+                    (delta * viewConfig.scaledVerticalScrollFactor) / density
+                eventSink?.success(scrollLogicalPixels.toDouble())
                 true
             } else {
                 false

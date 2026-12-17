@@ -6,6 +6,7 @@ import 'package:expressive_wear_os/src/foundation/expressive_colors.dart';
 import 'package:expressive_wear_os/src/foundation/expressive_rotary_input.dart';
 import 'package:expressive_wear_os/src/messages.g.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,18 +50,19 @@ class ExpressiveScrollbar extends StatefulWidget {
   const new({
     required this.controller,
     required this.child,
-    this.hapticScrollThreshold = 24.0,
+    this.hapticScrollThreshold = defaultHapticScrollThreshold,
     this.hapticFeedback = ExpressiveHapticFeedback.rotaryTick,
     this.enableLimitHaptic = true,
-    this.rotarySensitivity = 0.4,
+    this.rotarySensitivity = 1.0,
     this.enableSmoothScroll = true,
     this.enableFling = true,
-    this.flingFactor = 0.7,
+    this.flingFactor = defaultFlingScaleFactor,
+    this.isLowRes = false,
     this.role = ExpressiveColorRole.primary,
     this.indicatorColor,
     this.backgroundColor,
-    this.strokeWidth = 6.0,
-    this.marginRight = 0.0,
+    this.strokeWidth,
+    this.marginRight = defaultEdgePadding,
     this.totalAngle,
     this.minThumbFraction = 0.30,
     this.maxThumbFraction = 0.70,
@@ -83,8 +85,8 @@ class ExpressiveScrollbar extends StatefulWidget {
          'marginRight must be between 0 and 50',
        ),
        assert(
-         strokeWidth >= 1 && strokeWidth <= 10,
-         'strokeWidth must be between 1 and 10',
+         strokeWidth == null || (strokeWidth >= 1 && strokeWidth <= 10),
+         'strokeWidth must be between 1 and 10 if provided',
        ),
        assert(
          rotarySensitivity > 0 && rotarySensitivity <= 2.0,
@@ -102,6 +104,82 @@ class ExpressiveScrollbar extends StatefulWidget {
   /// Official Wear OS Material 3 Expressive scroll indicator chord height
   /// (`ScrollIndicatorDefaults.indicatorHeight = 50.dp`).
   static const double defaultIndicatorHeight = 50;
+
+  /// Official Wear OS Material 3 Expressive scroll indicator stroke width on
+  /// large screens (`>= 225.dp`, `ScrollIndicatorDefaults.indicatorWidth`).
+  static const double defaultIndicatorWidthLarge = 6;
+
+  /// Official Wear OS Material 3 Expressive scroll indicator stroke width on
+  /// smaller screens (`< 225.dp`, `ScrollIndicatorDefaults.indicatorWidth`).
+  static const double defaultIndicatorWidthSmall = 5;
+
+  /// Wear OS Material 3 breakpoint for large circular displays
+  /// (`isLargeScreen()` at `screenWidthDp >= 225`).
+  static const double largeScreenBreakpoint = 225;
+
+  /// Official Wear OS Material 3 Expressive gap between active thumb and track
+  /// (`ScrollIndicatorDefaults.gapHeight = 3.dp`).
+  static const double defaultIndicatorGap = 3;
+
+  /// Official Wear OS Material 3 Expressive edge padding
+  /// (`PaddingDefaults.edgePadding = 2.dp`).
+  static const double defaultEdgePadding = 2;
+
+  /// Official Wear OS Material 3 Expressive overscroll thumb shrink fraction
+  /// (`ScrollIndicatorDefaults.overscrollShrinkSizeFraction = 0.1f`).
+  static const double defaultOverscrollShrinkFraction = 0.10;
+
+  /// Official Wear OS Material 3 Expressive idle delay before hiding the
+  /// scroll indicator (`Scaffold.IDLE_DELAY = 2000L`).
+  static const Duration defaultIdleHideDelay = Duration(milliseconds: 2000);
+
+  /// Official Wear OS Compose rotary smooth-scroll spring stiffness
+  /// (`Spring.StiffnessMedium` used by `RotaryScrollHandler`).
+  static const double defaultRotarySpringStiffness = 1500;
+
+  /// Official Wear OS Compose rotary smooth-scroll spring damping ratio
+  /// (`Spring.DampingRatioNoBouncy`).
+  static const double defaultRotarySpringDampingRatio = 1;
+
+  /// Official Wear OS Compose fling detection window for high-resolution
+  /// rotary crowns (`RotaryScrollableDefaults.HighResFlingTimeframe = 30L`).
+  static const Duration defaultHighResFlingTimeframe = Duration(
+    milliseconds: 30,
+  );
+
+  /// Official Wear OS Compose fling detection window for low-resolution
+  /// rotating bezels (`RotaryScrollableDefaults.LowResFlingTimeframe = 100L`).
+  static const Duration defaultLowResFlingTimeframe = Duration(
+    milliseconds: 100,
+  );
+
+  /// Official Wear OS Compose rotary fling velocity scale factor
+  /// (`RotaryFlingHandler.flingScaleFactor = 0.7f`).
+  static const double defaultFlingScaleFactor = 0.7;
+
+  /// Official Android/Wear OS minimum rotary fling velocity in dp/s
+  /// (`ViewConfiguration.MINIMUM_FLING_VELOCITY = 50`).
+  static const double defaultMinFlingVelocity = 50;
+
+  /// Official Android/Wear OS maximum rotary fling velocity in dp/s
+  /// (`ViewConfiguration.MAXIMUM_FLING_VELOCITY = 8000`).
+  static const double defaultMaxFlingVelocity = 8000;
+
+  /// Official Wear OS Compose gesture boundary threshold
+  /// (`BaseRotaryScrollableBehavior.gestureThresholdTime = 200L`).
+  static const Duration defaultGestureThreshold = Duration(milliseconds: 200);
+
+  /// Official Wear OS Compose rotary haptic scroll threshold in logical dp
+  /// (`Haptics.hapticsThresholdPx = 50px` at 2.0x Wear OS density).
+  static const double defaultHapticScrollThreshold = 25;
+
+  /// Official Wear OS Compose rotary haptic throttle window
+  /// (`Haptics.throttleThresholdMs = 30L`).
+  static const Duration defaultHapticThrottle = Duration(milliseconds: 30);
+
+  /// Official Android `ViewConfiguration.getScrollFriction()` constant
+  /// (`0.015f`).
+  static const double defaultScrollFriction = 0.015;
 
   /// Computes the Wear OS Material 3 Expressive track sweep angle in radians
   /// for a circular screen of [diameter] and edge inset [marginRight],
@@ -144,6 +222,14 @@ class ExpressiveScrollbar extends StatefulWidget {
   /// Scale multiplier applied to fling velocity.
   final double flingFactor;
 
+  /// Whether the rotary input device is low-resolution (e.g. a rotating bezel)
+  /// rather than a high-resolution rotary crown (e.g. Pixel Watch RSB).
+  ///
+  /// High-resolution crowns use a `30 ms` fling window and filter out
+  /// opposite-sign sensor rebound deltas; low-resolution bezels use a `100 ms`
+  /// fling window without rebound filtering.
+  final bool isLowRes;
+
   /// Color role resolved from the ambient [ColorScheme] when [indicatorColor]
   /// is omitted.
   final ExpressiveColorRole role;
@@ -156,7 +242,11 @@ class ExpressiveScrollbar extends StatefulWidget {
   final Color? backgroundColor;
 
   /// Width of the scrollbar arc stroke.
-  final double strokeWidth;
+  ///
+  /// When omitted (`null`), resolves adaptively to `6.0` on large circular
+  /// screens (`>= 225 dp`) and `5.0` on smaller screens (`< 225 dp`), matching
+  /// `ScrollIndicatorDefaults.indicatorWidth`.
+  final double? strokeWidth;
 
   /// Right margin from the circular screen edge.
   final double marginRight;
@@ -199,71 +289,93 @@ class _RotarySample {
   final double delta;
 }
 
+/// Differential impulse velocity tracker matching AOSP
+/// `androidx.compose.ui.input.pointer.util.VelocityTracker1D`
+/// (`isDataDifferential = true`, `Strategy.Impulse`).
 class _RotaryVelocityTracker {
-  static const int _horizonMs = 120;
-  static const int _gestureThresholdMs = 200;
+  static const int _horizonMs = 100;
+  static const int _assumeStoppedMs = 40;
+  static const int _historySize = 20;
 
   final List<_RotarySample> _samples = [];
-  int _lastSampleTimeMs = 0;
 
-  void addSample(int timeMs, double delta) {
-    if (_lastSampleTimeMs != 0 &&
-        timeMs - _lastSampleTimeMs > _gestureThresholdMs) {
-      _samples.clear();
-    }
-    if (_samples.isNotEmpty && delta.sign != _samples.last.delta.sign) {
-      _samples.clear();
-    }
-    _lastSampleTimeMs = timeMs;
+  void start(int timeMs) {
+    _samples
+      ..clear()
+      ..add(_RotarySample(timeMs, 0));
+  }
+
+  void move(int timeMs, double delta) {
     if (_samples.isNotEmpty && timeMs == _samples.last.timeMs) {
       _samples[_samples.length - 1] = _RotarySample(
         timeMs,
         _samples.last.delta + delta,
       );
-    } else {
-      _samples.add(_RotarySample(timeMs, delta));
+      return;
     }
-    final cutoff = timeMs - _horizonMs;
-    _samples.removeWhere((s) => s.timeMs < cutoff);
+    _samples.add(_RotarySample(timeMs, delta));
+    if (_samples.length > _historySize) {
+      _samples.removeAt(0);
+    }
   }
 
   void reset() {
     _samples.clear();
-    _lastSampleTimeMs = 0;
   }
 
   double calculateVelocity() {
     if (_samples.length < 2) return 0;
 
+    final newest = _samples.last;
+    var previousTimeMs = newest.timeMs;
+    final window = <_RotarySample>[newest];
+
+    for (var i = _samples.length - 2; i >= 0; i--) {
+      final sample = _samples[i];
+      final age = newest.timeMs - sample.timeMs;
+      final deltaTime = previousTimeMs - sample.timeMs;
+      if (age > _horizonMs || deltaTime > _assumeStoppedMs) {
+        break;
+      }
+      window.add(sample);
+      previousTimeMs = sample.timeMs;
+      if (window.length >= _historySize) {
+        break;
+      }
+    }
+
+    if (window.length < 2) return 0;
+
+    // `window` was collected newest-to-oldest; iterate oldest-to-newest.
     var work = 0.0;
-    for (var i = 1; i < _samples.length; i++) {
-      final dt = (_samples[i].timeMs - _samples[i - 1].timeMs) / 1000.0;
+    for (var i = window.length - 1; i >= 1; i--) {
+      final curr = window[i - 1];
+      final prev = window[i];
+      final dt = (curr.timeMs - prev.timeMs) / 1000.0;
       if (dt <= 0) continue;
-      final vCurr = _samples[i].delta / dt;
+      final vCurr = curr.delta / dt;
       final vPrev = work == 0.0 ? 0.0 : (work.sign * sqrt(2.0 * work.abs()));
       work += (vCurr - vPrev) * vCurr.abs();
-      if (i == 1) {
+      if (i == window.length - 1) {
         work *= 0.5;
       }
     }
 
     return work.sign * sqrt(2.0 * work.abs());
   }
-
-  double get lastInstantaneousVelocity {
-    if (_samples.length < 2) return 0;
-    final last = _samples.last;
-    final prev = _samples[_samples.length - 2];
-    final dt = (last.timeMs - prev.timeMs) / 1000.0;
-    if (dt <= 0) return 0;
-    return last.delta / dt;
-  }
 }
 
 class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
     with TickerProviderStateMixin {
+  static final SpringDescription _rotarySpring =
+      SpringDescription.withDampingRatio(
+        mass: 1,
+        stiffness: ExpressiveScrollbar.defaultRotarySpringStiffness,
+      );
+
   StreamSubscription<double>? _rotarySubscription;
   double _accumulatedHapticScroll = 0;
+  int _lastHapticTimeMs = 0;
 
   late final AnimationController _fadeController;
   Timer? _hideTimer;
@@ -279,7 +391,16 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
   Timer? _flingTimer;
   Simulation? _activeSimulation;
   Duration? _simulationStartTime;
-  double _carriedVelocity = 0;
+  SpringSimulation? _smoothSimulation;
+  Duration? _smoothSimStartTime;
+
+  int _lastEventTimeMs = 0;
+  int _latestEventTimeMs = 0;
+  int _flingTimestampMs = 0;
+  double _rotaryScrollDistance = 0;
+  double _previousVelocity = 0;
+  double _flingVelocity = 0;
+
   int? _lastSamplingTimeMs;
   int? _lastWallTimeMs;
   int _logicalTimeMs = 0;
@@ -360,7 +481,7 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
       if (newOffset != currentOffset) {
         _overscrollHapticTriggered = false;
         widget.controller.jumpTo(newOffset);
-        _checkHaptic(scrollDelta.abs());
+        _checkHaptic(scrollDelta.abs(), nowMs);
       } else if (widget.enableLimitHaptic) {
         if (!_overscrollHapticTriggered) {
           _triggerLimitHaptic();
@@ -370,6 +491,9 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
       return;
     }
 
+    // Preserve velocity across consecutive rotary events or interrupted flings
+    // (mirrors AOSP `sequentialAnimation = (anim.velocity != 0f)`).
+    var currentVel = 0.0;
     if (_activeSimulation != null) {
       final simTime = (_simulationStartTime != null && _lastTickTime != null)
           ? max<double>(
@@ -378,15 +502,57 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
                   1000000.0,
             )
           : 0.0;
-      final currentVel = _activeSimulation!.dx(simTime);
-      _carriedVelocity = currentVel.sign == scrollDelta.sign ? currentVel : 0.0;
+      final activeVel = _activeSimulation!.dx(simTime);
+      currentVel = activeVel.sign == scrollDelta.sign ? activeVel : 0.0;
       _activeSimulation = null;
       _simulationStartTime = null;
+    } else if (_smoothSimulation != null) {
+      final simTime = (_smoothSimStartTime != null && _lastTickTime != null)
+          ? max<double>(
+              0,
+              (_lastTickTime! - _smoothSimStartTime!).inMicroseconds /
+                  1000000.0,
+            )
+          : 0.0;
+      currentVel = _smoothSimulation!.dx(simTime);
     }
 
     if (!_isRotaryDrivingScroll) {
       _targetOffset = widget.controller.offset;
     }
+
+    final isNewGesture =
+        _lastEventTimeMs == 0 ||
+        (nowMs - _lastEventTimeMs) >
+            ExpressiveScrollbar.defaultGestureThreshold.inMilliseconds;
+
+    if (isNewGesture) {
+      _rotaryScrollDistance = 0.0;
+      _previousVelocity = 0.0;
+      _flingVelocity = 0.0;
+      _flingTimestampMs = nowMs;
+      _latestEventTimeMs = nowMs;
+      if (widget.enableFling) {
+        _velocityTracker.start(nowMs);
+      }
+    } else if (widget.enableFling) {
+      final isOppositeRebound =
+          _rotaryScrollDistance * scrollDelta < 0.0 &&
+          scrollDelta.abs() < _rotaryScrollDistance.abs();
+      if (widget.isLowRes || !isOppositeRebound) {
+        _velocityTracker.move(nowMs, scrollDelta);
+        _latestEventTimeMs = nowMs;
+        final currentVelocity = _velocityTracker.calculateVelocity();
+        if (currentVelocity.abs() >= _previousVelocity.abs()) {
+          _flingTimestampMs = _latestEventTimeMs;
+          _flingVelocity = currentVelocity * widget.flingFactor;
+        }
+        _previousVelocity = currentVelocity;
+      }
+    }
+
+    _rotaryScrollDistance += scrollDelta;
+    _lastEventTimeMs = nowMs;
 
     final prevTarget = _targetOffset;
     _targetOffset = (_targetOffset + scrollDelta).clamp(minScroll, maxScroll);
@@ -396,18 +562,33 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
         _triggerLimitHaptic();
         _overscrollHapticTriggered = true;
       }
-      _carriedVelocity = 0.0;
       _velocityTracker.reset();
+      _flingVelocity = 0.0;
+      _previousVelocity = 0.0;
       _flingTimer?.cancel();
     } else {
       _overscrollHapticTriggered = false;
-      _checkHaptic(scrollDelta.abs());
+      _checkHaptic(scrollDelta.abs(), nowMs);
       if (widget.enableFling) {
-        _velocityTracker.addSample(nowMs, scrollDelta);
         _flingTimer?.cancel();
-        _flingTimer = Timer(const Duration(milliseconds: 40), _onFlingTimeout);
+        final timeframe = widget.isLowRes
+            ? ExpressiveScrollbar.defaultLowResFlingTimeframe
+            : ExpressiveScrollbar.defaultHighResFlingTimeframe;
+        _flingTimer = Timer(timeframe, _onFlingTimeout);
       }
     }
+
+    final currentOffset = widget.controller.offset;
+    final atEdge = currentOffset <= minScroll || currentOffset >= maxScroll;
+    final tol = atEdge ? 0.3 : 0.01;
+    _smoothSimulation = SpringSimulation(
+      _rotarySpring,
+      currentOffset,
+      _targetOffset,
+      currentVel,
+      tolerance: Tolerance(distance: tol, velocity: tol),
+    );
+    _smoothSimStartTime = _ticker.isActive ? _lastTickTime : null;
 
     if (!_ticker.isActive) {
       _lastTickTime = null;
@@ -420,20 +601,21 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
     if (!mounted || !_isRouteActive || !widget.controller.hasClients) return;
     if (!widget.enableFling || !widget.enableSmoothScroll) return;
 
-    final rawVelocity = _velocityTracker.calculateVelocity();
-    final lastInstantVelocity = _velocityTracker.lastInstantaneousVelocity;
+    final timeframeMs =
+        (widget.isLowRes
+                ? ExpressiveScrollbar.defaultLowResFlingTimeframe
+                : ExpressiveScrollbar.defaultHighResFlingTimeframe)
+            .inMilliseconds;
+    final timeRangeToFlingMs = timeframeMs * 2;
+    final velocity = _flingVelocity;
+    final timeSinceLastPeakMs = _latestEventTimeMs - _flingTimestampMs;
+
     _velocityTracker.reset();
+    _flingVelocity = 0.0;
+    _previousVelocity = 0.0;
 
-    final velocity = rawVelocity * widget.flingFactor;
-    final lastVelocity = lastInstantVelocity * widget.flingFactor;
-    final carriedVelocity = _carriedVelocity;
-    _carriedVelocity = 0.0;
-
-    const minFlingVelocity = 500.0;
-    const maxFlingVelocity = 8000.0;
-
-    if (velocity.abs() < minFlingVelocity ||
-        lastVelocity.abs() < minFlingVelocity * 0.35) {
+    if (timeSinceLastPeakMs >= timeRangeToFlingMs ||
+        velocity.abs() <= ExpressiveScrollbar.defaultMinFlingVelocity) {
       return;
     }
 
@@ -445,13 +627,14 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
     if (velocity < 0 && currentOffset <= minScroll) return;
     if (velocity > 0 && currentOffset >= maxScroll) return;
 
-    final effectiveVelocity = carriedVelocity.sign == velocity.sign
-        ? velocity + carriedVelocity * 0.6
-        : velocity;
+    // `beforeFling`: clear active smooth-scroll spring and gesture distance.
+    _smoothSimulation = null;
+    _smoothSimStartTime = null;
+    _rotaryScrollDistance = 0.0;
 
-    final clampedVelocity = effectiveVelocity.clamp(
-      -maxFlingVelocity,
-      maxFlingVelocity,
+    final clampedVelocity = velocity.clamp(
+      -ExpressiveScrollbar.defaultMaxFlingVelocity,
+      ExpressiveScrollbar.defaultMaxFlingVelocity,
     );
 
     final sim =
@@ -462,7 +645,7 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
         );
 
     _activeSimulation = sim;
-    _simulationStartTime = null;
+    _simulationStartTime = _ticker.isActive ? _lastTickTime : null;
     if (!_ticker.isActive) {
       _lastTickTime = null;
       _isRotaryDrivingScroll = true;
@@ -481,18 +664,22 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
       return;
     }
 
+    _lastTickTime = elapsed;
+
     if (_activeSimulation != null) {
-      _lastTickTime = elapsed;
       _simulationStartTime ??= elapsed;
-      final simTime =
-          (elapsed - _simulationStartTime!).inMicroseconds / 1000000.0;
+      final simTime = max<double>(
+        0,
+        (elapsed - _simulationStartTime!).inMicroseconds / 1000000.0,
+      );
       final newOffset = _activeSimulation!.x(simTime);
 
       final position = widget.controller.position;
       final minScroll = position.minScrollExtent;
       final maxScroll = position.maxScrollExtent;
 
-      if (newOffset <= minScroll) {
+      final simVel = _activeSimulation!.dx(simTime);
+      if (newOffset < minScroll || (newOffset == minScroll && simVel <= 0)) {
         widget.controller.jumpTo(minScroll);
         _targetOffset = minScroll;
         _activeSimulation = null;
@@ -502,7 +689,8 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
         }
         _stopTicker();
         return;
-      } else if (newOffset >= maxScroll) {
+      } else if (newOffset > maxScroll ||
+          (newOffset == maxScroll && simVel >= 0)) {
         widget.controller.jumpTo(maxScroll);
         _targetOffset = maxScroll;
         _activeSimulation = null;
@@ -525,19 +713,29 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
       return;
     }
 
-    final dt = (elapsed - _lastTickTime!).inMicroseconds / 1000000.0;
-    _lastTickTime = elapsed;
+    final smoothSim = _smoothSimulation;
+    if (smoothSim == null) {
+      if (_flingTimer == null || !_flingTimer!.isActive) {
+        _stopTicker();
+      }
+      return;
+    }
 
-    if (dt <= 0) return;
+    _smoothSimStartTime ??= elapsed;
+    final simTime = max<double>(
+      0,
+      (elapsed - _smoothSimStartTime!).inMicroseconds / 1000000.0,
+    );
+    final position = widget.controller.position;
+    final minScroll = position.minScrollExtent;
+    final maxScroll = position.maxScrollExtent;
 
-    final currentOffset = widget.controller.offset;
-    final distance = _targetOffset - currentOffset;
-
-    if (distance.abs() < 0.5) {
-      widget.controller.jumpTo(_targetOffset);
-      final position = widget.controller.position;
-      if (_targetOffset <= position.minScrollExtent ||
-          _targetOffset >= position.maxScrollExtent) {
+    if (smoothSim.isDone(simTime)) {
+      final finalOffset = _targetOffset.clamp(minScroll, maxScroll);
+      widget.controller.jumpTo(finalOffset);
+      _smoothSimulation = null;
+      _smoothSimStartTime = null;
+      if (finalOffset <= minScroll || finalOffset >= maxScroll) {
         if (!_overscrollHapticTriggered && widget.enableLimitHaptic) {
           _triggerLimitHaptic();
           _overscrollHapticTriggered = true;
@@ -549,11 +747,8 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
       return;
     }
 
-    const decayRate = 18.0;
-    final factor = (1.0 - exp(-decayRate * dt)).clamp(0.0, 1.0);
-    final newOffset = currentOffset + distance * factor;
-
-    widget.controller.jumpTo(newOffset);
+    final nextOffset = smoothSim.x(simTime).clamp(minScroll, maxScroll);
+    widget.controller.jumpTo(nextOffset);
   }
 
   void _stopTicker() {
@@ -563,7 +758,8 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
     _lastTickTime = null;
     _activeSimulation = null;
     _simulationStartTime = null;
-    _carriedVelocity = 0.0;
+    _smoothSimulation = null;
+    _smoothSimStartTime = null;
     _isRotaryDrivingScroll = false;
   }
 
@@ -579,10 +775,13 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
     }
   }
 
-  void _checkHaptic(double delta) {
+  void _checkHaptic(double delta, int nowMs) {
     _accumulatedHapticScroll += delta;
-    if (_accumulatedHapticScroll >= widget.hapticScrollThreshold) {
+    if (_accumulatedHapticScroll >= widget.hapticScrollThreshold &&
+        (nowMs - _lastHapticTimeMs) >=
+            ExpressiveScrollbar.defaultHapticThrottle.inMilliseconds) {
       _accumulatedHapticScroll = 0.0;
+      _lastHapticTimeMs = nowMs;
       _performHapticFeedback();
     }
   }
@@ -662,7 +861,10 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
 
     if (_hideTimer == null) {
       _hadScrollSinceTimerStart = false;
-      _hideTimer = Timer(const Duration(milliseconds: 1500), _onHideTimer);
+      _hideTimer = Timer(
+        ExpressiveScrollbar.defaultIdleHideDelay,
+        _onHideTimer,
+      );
     } else {
       _hadScrollSinceTimerStart = true;
     }
@@ -675,7 +877,10 @@ class _ExpressiveScrollbarState extends State<ExpressiveScrollbar>
     }
     if (_hadScrollSinceTimerStart) {
       _hadScrollSinceTimerStart = false;
-      _hideTimer = Timer(const Duration(milliseconds: 1500), _onHideTimer);
+      _hideTimer = Timer(
+        ExpressiveScrollbar.defaultIdleHideDelay,
+        _onHideTimer,
+      );
       return;
     }
     _hideTimer = null;
@@ -754,7 +959,7 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
   final ScrollController controller;
   final Color indicatorColor;
   final Color backgroundColor;
-  final double strokeWidth;
+  final double? strokeWidth;
   final double marginRight;
   final double? totalAngle;
   final double minThumbFraction;
@@ -776,19 +981,27 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
     final viewportDimension = position.viewportDimension;
 
     final diameter = min(size.width, size.height);
+    final effectiveStrokeWidth =
+        strokeWidth ??
+        (diameter >= ExpressiveScrollbar.largeScreenBreakpoint
+            ? ExpressiveScrollbar.defaultIndicatorWidthLarge
+            : ExpressiveScrollbar.defaultIndicatorWidthSmall);
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = max<double>(0, diameter / 2 - strokeWidth / 2 - marginRight);
+    final radius = max<double>(
+      0,
+      diameter / 2 - effectiveStrokeWidth / 2 - marginRight,
+    );
 
     final backgroundPaint = Paint()
       ..color = backgroundColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
+      ..strokeWidth = effectiveStrokeWidth
       ..strokeCap = StrokeCap.round;
 
     final indicatorPaint = Paint()
       ..color = indicatorColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
+      ..strokeWidth = effectiveStrokeWidth
       ..strokeCap = StrokeCap.round;
 
     final sweepAngle = totalAngle != null
@@ -810,13 +1023,34 @@ class _CircularScrollIndicatorPainter extends CustomPainter {
       sweepAngle * maxThumbFraction,
     );
 
+    // Apply Wear OS M3 ScrollIndicator overscroll shrink (10% max with
+    // CubicBezierEasing(0, 0, 0.3, 1)).
+    final overscrollPx = scrollPosition < position.minScrollExtent
+        ? position.minScrollExtent - scrollPosition
+        : (scrollPosition > maxScrollExtent
+              ? scrollPosition - maxScrollExtent
+              : 0.0);
+    if (overscrollPx > 0 && viewportDimension > 0) {
+      final overscrollFraction = (overscrollPx / viewportDimension).clamp(
+        0.0,
+        1.0,
+      );
+      final shrinkFraction =
+          ExpressiveScrollbar.defaultOverscrollShrinkFraction *
+          const Cubic(0, 0, 0.3, 1).transform(overscrollFraction);
+      indicatorSweepAngle = max(
+        0,
+        indicatorSweepAngle - sweepAngle * shrinkFraction,
+      );
+    }
+
     final scrollRatio = (scrollPosition / maxScrollExtent).clamp(0.0, 1.0);
 
     final movableSweepAngle = sweepAngle - indicatorSweepAngle;
     final indicatorStartAngle = startAngle + (movableSweepAngle * scrollRatio);
 
-    final gapSize = indicatorGap ?? strokeWidth / 2;
-    final gapAngle = radius > 0 ? (strokeWidth + gapSize) / radius : 0;
+    final gapSize = indicatorGap ?? ExpressiveScrollbar.defaultIndicatorGap;
+    final gapAngle = radius > 0 ? (effectiveStrokeWidth + gapSize) / radius : 0;
 
     final topTrackSweep = (indicatorStartAngle - gapAngle) - startAngle;
     if (topTrackSweep > 0 && radius > 0) {

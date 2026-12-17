@@ -24,7 +24,7 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.2.2
+  expressive_wear_os: ^0.2.3
   hugeicons: ^4.5.0
 ```
 
@@ -425,6 +425,9 @@ Stack(
   children: [
     ExpressiveScrollbar(
       controller: _controller,
+      // Uses official Wear OS M3 Expressive spring physics, 30ms high-res
+      // crown fling detection (set isLowRes: true for 100ms bezels),
+      // adaptive 5dp/6dp strokeWidth, 2dp edge padding, and 2000ms idle hide.
       child: ListView(
         controller: _controller,
         padding: const EdgeInsets.fromLTRB(14, 24, 14, 72),

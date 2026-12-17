@@ -607,9 +607,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       final timerWheels = find.byType(ExpressivePicker);
-      await tester.drag(timerWheels.at(1), const Offset(0, -40));
+      await tester.tap(timerWheels.at(1));
       await tester.pumpAndSettle();
-      await tester.drag(timerWheels.at(2), const Offset(0, -40));
+      await tester.drag(timerWheels.at(1), const Offset(0, -80));
+      await tester.pumpAndSettle();
+      await tester.tap(timerWheels.at(2));
+      await tester.pumpAndSettle();
+      await tester.drag(timerWheels.at(2), const Offset(0, -80));
       await tester.pumpAndSettle();
 
       // ExpressiveDatePicker with unbounded width fallback.

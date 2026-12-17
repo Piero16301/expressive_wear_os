@@ -39,6 +39,8 @@
         "deadzone",
         "tweens",
         "AOSP",
-        "androidx"
+        "androidx",
+        "lerp",
+        "overscroll"
     ]
 }

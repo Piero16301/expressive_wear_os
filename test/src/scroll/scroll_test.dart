@@ -983,6 +983,89 @@ void main() {
       },
     );
 
+    testWidgets(
+      'ExpressiveScrollEdgeButton updates scale, fade, and interactivity '
+      'without rebuilding ExpressiveEdgeButton',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          wrapWatchApp(
+            Stack(
+              children: [
+                ListView.builder(
+                  controller: controller,
+                  padding: const EdgeInsets.only(bottom: 64),
+                  itemCount: 10,
+                  itemBuilder: (_, i) =>
+                      SizedBox(height: 44, child: Text('Item $i')),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ExpressiveScrollEdgeButton(
+                    controller: controller,
+                    label: 'More',
+                    icon: const Icon(Icons.keyboard_arrow_up),
+                    onPressed: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Hidden at top of list.
+        expect(find.byType(ExpressiveEdgeButton), findsNothing);
+
+        final maxExtent = controller.position.maxScrollExtent;
+        final revealDist = ExpressiveEdgeButtonSize.small.height;
+
+        // Progress ~0.2 -> visible, non-interactive, content opacity 0.
+        controller.jumpTo(maxExtent - revealDist * 0.8);
+        await tester.pump();
+        final buttonAt20 = tester.widget<ExpressiveEdgeButton>(
+          find.byType(ExpressiveEdgeButton),
+        );
+        final ignorePointerAt20 = tester.widget<IgnorePointer>(
+          find.descendant(
+            of: find.byType(ExpressiveScrollEdgeButton),
+            matching: find.byType(IgnorePointer),
+          ),
+        );
+        expect(ignorePointerAt20.ignoring, isTrue);
+        expect(buttonAt20.contentOpacity?.value, 0.0);
+
+        // Progress ~0.6 -> same button instance, interactive, partial opacity.
+        controller.jumpTo(maxExtent - revealDist * 0.4);
+        await tester.pump();
+        final buttonAt60 = tester.widget<ExpressiveEdgeButton>(
+          find.byType(ExpressiveEdgeButton),
+        );
+        final ignorePointerAt60 = tester.widget<IgnorePointer>(
+          find.descendant(
+            of: find.byType(ExpressiveScrollEdgeButton),
+            matching: find.byType(IgnorePointer),
+          ),
+        );
+        expect(identical(buttonAt20, buttonAt60), isTrue);
+        expect(ignorePointerAt60.ignoring, isFalse);
+        expect(buttonAt60.contentOpacity?.value, closeTo(0.5, 0.05));
+
+        // Progress 1.0 -> same button instance, full scale and opacity.
+        controller.jumpTo(maxExtent);
+        await tester.pump();
+        final buttonAt100 = tester.widget<ExpressiveEdgeButton>(
+          find.byType(ExpressiveEdgeButton),
+        );
+        expect(identical(buttonAt20, buttonAt100), isTrue);
+        expect(buttonAt100.contentOpacity?.value, 1.0);
+      },
+    );
+
     test('ExpressiveScrollbar.resolveDefaultSweepAngleRadians matches '
         'Wear OS M3 50.dp chord spec', () {
       double toDegrees(double radians) => radians * 180 / math.pi;

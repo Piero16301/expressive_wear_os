@@ -1,3 +1,18 @@
+## 0.2.4
+
+* **Zero-Rebuild Compositor Animations for `ExpressiveScrollEdgeButton` & `ExpressiveEdgeButton`**:
+  * Added optional `contentOpacity` (`Animation<double>?`) to `ExpressiveEdgeButton` (`lib/src/buttons/expressive_edge_button.dart`) with a `_wrapContentOpacity` helper that wraps the inner label/icon content in a `FadeTransition` without affecting container opacity or rebuilding the button.
+  * Refactored `ExpressiveScrollEdgeButton` (`lib/src/scroll/expressive_scroll_edge_button.dart`) to avoid rebuilding `ExpressiveEdgeButton` on every scroll tick:
+    * Split visibility (`_isVisible`, `> 0.02`) and interactivity (`_isInteractive`, `> 0.3`) into dedicated `ValueNotifier<bool>` instances (properly disposed in `dispose()`), scoping `IgnorePointer` updates to `_isInteractive`.
+    * Replaced per-frame `Transform.scale`, `foregroundColor.withValues(alpha: ...)`, and icon `FadeTransition` wrappers with compositor-driven `ScaleTransition` (`_scaleAnimation` via `Animation<double>.fromValueListenable(_progress)`) and `contentOpacity` (`_contentOpacityAnimation` mapping `(scale - 0.45) / 0.30` clamped to `0.0–1.0`).
+    * Ensured `_updateProgress()` always emits exact `0.0` and `1.0` boundary transitions even when the delta is within the `0.002` threshold.
+* **Dependencies**:
+  * Bumped `pigeon` dev dependency from `^31.0.0` to `^31.1.0` in `pubspec.yaml`.
+* **Tests & Verification**:
+  * Added widget regression test in `test/src/scroll/scroll_test.dart` (`'ExpressiveScrollEdgeButton updates scale, fade, and interactivity without rebuilding ExpressiveEdgeButton'`) verifying visibility, `IgnorePointer`, `contentOpacity`, and identical button instance retention across scroll progress (`~0.2`, `~0.6`, and `1.0`).
+  * Updated [`README.md`](README.md) and [`SKILL.md`](SKILL.md) (plus the local skill) for `^0.2.4`.
+  * Verified with **0** `dart analyze` issues and **136/136** passing package tests.
+
 ## 0.2.3
 
 * **Official Wear OS Material 3 Expressive Rotary Physics & `ExpressiveScrollbar` Constants**:

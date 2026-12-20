@@ -124,6 +124,15 @@ class ExpressiveScrollEdgeButton extends StatefulWidget {
 class _ExpressiveScrollEdgeButtonState
     extends State<ExpressiveScrollEdgeButton> {
   final ValueNotifier<double> _progress = ValueNotifier<double>(0);
+  final ValueNotifier<bool> _isVisible = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _isInteractive = ValueNotifier<bool>(false);
+  late final Animation<double> _scaleAnimation =
+      Animation<double>.fromValueListenable(_progress);
+  late final Animation<double> _contentOpacityAnimation =
+      Animation<double>.fromValueListenable(
+        _progress,
+        transformer: (scale) => ((scale - 0.45) / 0.30).clamp(0.0, 1.0),
+      );
 
   @override
   void initState() {
@@ -145,6 +154,8 @@ class _ExpressiveScrollEdgeButtonState
   @override
   void dispose() {
     widget.controller.removeListener(_updateProgress);
+    _isVisible.dispose();
+    _isInteractive.dispose();
     _progress.dispose();
     super.dispose();
   }
@@ -164,83 +175,64 @@ class _ExpressiveScrollEdgeButtonState
       next = (1.0 - (extentAfter / distance)).clamp(0.0, 1.0);
     }
 
-    if ((next - _progress.value).abs() > 0.002) {
+    if ((next - _progress.value).abs() > 0.002 ||
+        (next == 0.0 && _progress.value != 0.0) ||
+        (next == 1.0 && _progress.value != 1.0)) {
       _progress.value = next;
+      _isVisible.value = next > 0.02;
+      _isInteractive.value = next > 0.3;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final resolvedForeground =
-        widget.foregroundColor ??
-        ExpressiveColors.of(
-          context,
-          role: widget.role,
-          variant: widget.variant,
-          enabled: widget.enabled,
-        ).content;
-
     return RepaintBoundary(
-      child: ValueListenableBuilder<double>(
-        valueListenable: _progress,
-        builder: (context, progress, _) {
-          if (progress <= 0.02) {
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _isVisible,
+        builder: (context, visible, _) {
+          if (!visible) {
             return const SizedBox.shrink();
           }
 
           // Linear scale so the button's rendered height
           // (`size.height * scale`) matches the exact space opening beneath the
-          // last list item.
-          final scale = progress;
-          // Hide label/icon while very small; fade it in as the button grows
-          // while keeping the button container 100% opaque.
-          final contentOpacity = ((scale - 0.45) / 0.30).clamp(0.0, 1.0);
-          final isInteractive = progress > 0.3;
-
-          final Widget? effectiveIcon;
-          if (widget.icon == null) {
-            effectiveIcon = null;
-          } else if (contentOpacity >= 1.0) {
-            effectiveIcon = widget.icon;
-          } else {
-            effectiveIcon = FadeTransition(
-              opacity: AlwaysStoppedAnimation<double>(contentOpacity),
-              child: widget.icon,
-            );
-          }
+          // last list item, driven directly in the compositor layer without
+          // rebuilding ExpressiveEdgeButton on every scroll tick.
+          final scaledButton = ScaleTransition(
+            scale: _scaleAnimation,
+            alignment: Alignment.bottomCenter,
+            child: ExpressiveEdgeButton(
+              label: widget.label,
+              icon: widget.icon,
+              iconData: widget.icon == null ? widget.iconData : null,
+              onPressed: widget.onPressed,
+              onLongPress: widget.onLongPress,
+              variant: widget.variant,
+              role: widget.role,
+              size: widget.size,
+              direction: widget.direction,
+              width: widget.width,
+              enabled: widget.enabled,
+              backgroundColor: widget.backgroundColor,
+              foregroundColor: widget.foregroundColor,
+              borderSide: widget.borderSide,
+              labelStyle: widget.labelStyle,
+              iconSize: widget.iconSize,
+              semanticLabel: widget.semanticLabel,
+              hapticFeedback: widget.hapticFeedback,
+              contentOpacity: _contentOpacityAnimation,
+            ),
+          );
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: IgnorePointer(
-                ignoring: !isInteractive,
-                child: Transform.scale(
-                  scale: scale,
-                  alignment: Alignment.bottomCenter,
-                  child: ExpressiveEdgeButton(
-                    label: widget.label,
-                    icon: effectiveIcon,
-                    iconData: widget.icon == null ? widget.iconData : null,
-                    onPressed: widget.onPressed,
-                    onLongPress: widget.onLongPress,
-                    variant: widget.variant,
-                    role: widget.role,
-                    size: widget.size,
-                    direction: widget.direction,
-                    width: widget.width,
-                    enabled: widget.enabled,
-                    backgroundColor: widget.backgroundColor,
-                    foregroundColor: resolvedForeground.withValues(
-                      alpha: contentOpacity,
-                    ),
-                    borderSide: widget.borderSide,
-                    labelStyle: widget.labelStyle,
-                    iconSize: widget.iconSize,
-                    semanticLabel: widget.semanticLabel,
-                    hapticFeedback: widget.hapticFeedback,
-                  ),
-                ),
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _isInteractive,
+                child: scaledButton,
+                builder: (_, interactive, child) =>
+                    IgnorePointer(ignoring: !interactive, child: child),
               ),
             ),
           );

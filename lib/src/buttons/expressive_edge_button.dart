@@ -60,6 +60,7 @@ class ExpressiveEdgeButton extends StatefulWidget {
     this.iconSize,
     this.semanticLabel,
     this.hapticFeedback,
+    this.contentOpacity,
     super.key,
   }) : assert(
          label != null || icon != null || iconData != null,
@@ -128,6 +129,10 @@ class ExpressiveEdgeButton extends StatefulWidget {
 
   /// Overrides [ExpressiveWearTheme.hapticFeedback].
   final bool? hapticFeedback;
+
+  /// Optional animation that fades the button's inner content (label and icon)
+  /// without affecting container opacity or rebuilding the button.
+  final Animation<double>? contentOpacity;
 
   @override
   State<ExpressiveEdgeButton> createState() => _ExpressiveEdgeButtonState();
@@ -273,34 +278,42 @@ class _ExpressiveEdgeButtonState extends State<ExpressiveEdgeButton>
             );
           },
           child: Center(
-            child: Padding(
-              padding: isVertical
-                  ? const EdgeInsets.fromLTRB(16, 8, 16, 10)
-                  : const EdgeInsets.fromLTRB(14, 0, 14, 2),
-              child: isVertical
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (hasLabel) buildLabel(),
-                        if (hasLabel && hasIcon) const SizedBox(height: 4),
-                        if (hasIcon) buildIcon(),
-                      ],
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (hasIcon) buildIcon(),
-                        if (hasIcon && hasLabel) const SizedBox(width: 6),
-                        if (hasLabel) buildLabel(),
-                      ],
-                    ),
+            child: _wrapContentOpacity(
+              Padding(
+                padding: isVertical
+                    ? const EdgeInsets.fromLTRB(16, 8, 16, 10)
+                    : const EdgeInsets.fromLTRB(14, 0, 14, 2),
+                child: isVertical
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (hasLabel) buildLabel(),
+                          if (hasLabel && hasIcon) const SizedBox(height: 4),
+                          if (hasIcon) buildIcon(),
+                        ],
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (hasIcon) buildIcon(),
+                          if (hasIcon && hasLabel) const SizedBox(width: 6),
+                          if (hasLabel) buildLabel(),
+                        ],
+                      ),
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Widget _wrapContentOpacity(Widget child) {
+    final opacity = widget.contentOpacity;
+    if (opacity == null) return child;
+    return FadeTransition(opacity: opacity, child: child);
   }
 }
 

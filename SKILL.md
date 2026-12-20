@@ -24,7 +24,7 @@ Ensure `pubspec.yaml` includes `expressive_wear_os` and `hugeicons`:
 dependencies:
   flutter:
     sdk: flutter
-  expressive_wear_os: ^0.2.3
+  expressive_wear_os: ^0.2.4
   hugeicons: ^4.5.0
 ```
 
@@ -259,6 +259,8 @@ ExpressiveCompactButton(
 ExpressiveEdgeButton(
   label: 'Confirm',
   size: ExpressiveEdgeButtonSize.small,
+  // Optional: fade label & icon without affecting container opacity or rebuilding.
+  // contentOpacity: myOpacityAnimation,
   onPressed: () {},
 )
 
@@ -446,6 +448,8 @@ Stack(
       right: 0,
       bottom: 0,
       child: ExpressiveScrollEdgeButton(
+        // Uses compositor-driven ScaleTransition + contentOpacity FadeTransition
+        // with zero ExpressiveEdgeButton rebuilds per scroll frame.
         controller: _controller,
         size: ExpressiveEdgeButtonSize.large,
         direction: Axis.vertical, // Label above icon; defaults to Axis.horizontal

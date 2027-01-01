@@ -25,7 +25,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  pigeon: ^31.1.0
+  pigeon: ">=31.1.0 <33.0.0"
   very_good_analysis: ^11.1.0
 
 flutter:
